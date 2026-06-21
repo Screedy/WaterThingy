@@ -34,6 +34,78 @@ Use an API and cache it; don't scrape. Scraping is fragile and usually against t
 A cautionary note that reinforces the "cache locally" point: Trefle, the other commonly-cited free botanical API, has a much larger taxonomic dataset but has been unreliable — there are open reports of its search API returning 500 errors as recently as mid-2025. It is open-source with a downloadable data dump, so a network engineer could self-host it for full control, but I wouldn't depend on the hosted service. Treat Perenual as primary, your own DB as the source of truth. GitHub
 Add one more free source: Open-Meteo for weather (no API key required). Knowing rain is forecast lets the system skip watering and adjust for hot/dry spells — a big practical win for very little code.
 
+## How to develop
+
+> Note: the frontend is a **Vue 3 + Vite SPA** (the HTMX note above is aspirational
+> from early planning). The app runs as three containers — Postgres, the FastAPI
+> backend, and an nginx-served frontend that proxies `/api/` to the backend.
+
+### Prerequisites
+- **Docker + Docker Compose** — the primary, batteries-included path.
+- For local (non-Docker) work: **Python 3.13 + [uv](https://docs.astral.sh/uv/)** and
+  **Node 20.19+ or 22.12+**.
+
+### First-time setup
+The backend refuses to start without a JWT secret, so create your `.env` first:
+```bash
+cp .env.example .env
+# generate a secret and put it in .env as JWT_SECRET=...
+python3 -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+`.env` is gitignored — never commit it.
+
+### Run the full stack (recommended)
+```bash
+docker compose up -d --build
+```
+- App (SPA + API): http://localhost
+- API directly: http://localhost:8000 · Swagger docs: http://localhost:8000/docs
+- Postgres: localhost:5432
+
+Default dev login: **`admin@waterthingy.local` / `changeme`** (change before any real deployment).
+
+Stop with `docker compose down`. The schema + seed in `db/init/*.sql` load automatically
+**only on first init of an empty volume** — to re-apply after editing them, reset the
+volume with `docker compose down -v` (this **destroys** all data).
+
+### Backend only (local, optional)
+```bash
+cd backend
+uv sync
+# needs Postgres reachable and JWT_SECRET exported:
+docker compose up -d db
+JWT_SECRET=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))") \
+  uv run uvicorn app.app:app --reload
+```
+
+### Frontend only (local, optional)
+```bash
+cd frontend
+npm install
+npm run dev      # Vite dev server, proxies /api to localhost:8000
+```
+Requires Node 20.19+/22.12+. **Node 25 currently breaks the Vite 8 / rolldown build**
+(`ERR_PACKAGE_PATH_NOT_EXPORTED`) on this toolchain — use Docker or a supported Node if
+you hit it.
+
+### Running tests
+Backend (pytest):
+```bash
+docker compose up -d db          # tests need Postgres
+cd backend
+uv sync --group dev              # installs pytest + httpx
+uv run pytest -q
+```
+The suite creates a disposable `waterthingy_test` database (loaded from `db/init`), so
+your dev data is never touched. It covers the auth flow (login, remember-me cookie
+lifetimes, `/users/me` gating, logout) and the public `/api/instance` endpoint.
+
+Frontend tests are not set up yet (deferred — see below).
+
+### Security & follow-ups
+Known vulnerabilities and hardening TODOs are tracked in
+[`docs/security-backlog.md`](docs/security-backlog.md).
+
 ## Development plan, in phases
 Phase 0 — Foundations. Set up a single repository with /server, /firmware, and /docs folders, pick your stack, and sketch the database schema (plants, pots, the plant↔pot relationship for mixed pots, sensor-readings, watering-events).
 Phase 1 — Web app, no hardware. Build the plant/pot tracker CRUD and the dashboard, pull reference data from Perenual into your DB, and get charts rendering from fake/seeded readings. This de-risks the whole software side and is motivating because you have a real app quickly.
