@@ -17,6 +17,18 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
+    # --- Auth ---
+    # Required: no default, so the app fails to start if JWT_SECRET is unset.
+    jwt_secret: str
+    # Access-token / cookie lifetime in seconds (default 1 hour).
+    access_token_lifetime_seconds: int = 3600
+    # Lifetime when "remember me" is checked at login (default 30 days).
+    remember_token_lifetime_seconds: int = 2592000
+    # Cookie that carries the JWT. httpOnly + SameSite=Lax are set in the auth
+    # backend; `secure` must be True in production (requires HTTPS).
+    auth_cookie_name: str = "waterthingy_auth"
+    auth_cookie_secure: bool = False
+
     @property
     def sqlalchemy_url(self) -> str:
         if self.database_url:

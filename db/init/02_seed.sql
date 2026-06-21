@@ -42,6 +42,12 @@ INSERT INTO plant_tag (id, name, tag_group, color, is_system) VALUES
 ON CONFLICT (id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
+-- Instance settings (single row)
+-- ----------------------------------------------------------------------------
+INSERT INTO instance_setting (id, server_name) VALUES (true, 'home-server-01')
+ON CONFLICT (id) DO NOTHING;
+
+-- ----------------------------------------------------------------------------
 -- Users / access
 --   DEV ONLY: password is bcrypt("changeme"). Change it (or recreate the admin
 --   via the app) before any non-local deployment.

@@ -14,6 +14,9 @@ dist-ssr
 coverage
 *.local
 
+# Secrets — never commit
+.env
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -39,3 +42,9 @@ __screenshots__/
 *.timestamp-*-*.mjs
 .vscode
 backend/app/__pycache__
+backend/app/auth/__pycache__
+backend/app/core/__pycache__
+backend/app/db/__pycache__
+backend/app/models/__pycache__
+backend/app/routers/__pycache__
+backend/app/schemas/__pycache__

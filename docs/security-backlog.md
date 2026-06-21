@@ -1,0 +1,117 @@
+# Security & hardening backlog
+
+A living list of known vulnerabilities, risks, and "tackle later" items surfaced
+during development. Keep it updated as items are found or resolved — move things from
+**Open** to **Resolved** rather than deleting them, so there's a record.
+
+**Severity:** 🔴 high · 🟠 medium · 🟡 low
+**Status:** `open` · `accepted` (known, deliberately deferred) · `done`
+
+_Last updated: 2026-06-21_
+
+---
+
+## Open
+
+### 🟠 Unauthenticated data disclosure on `GET /api/instance`
+- **Status:** `accepted` (fine for LAN-only; revisit before exposing to the internet)
+- The login page is public, so this endpoint exposes server name, version, and live
+  garden stats (water use today, active zones, avg moisture) to anyone who can reach it.
+  Watering timestamps can hint at presence/occupancy.
+- **Fix when needed:** gate the `stats` block behind auth (keep name/version public), or
+  drop stats from the pre-auth page. See `backend/app/routers/instance.py`.
+
+### 🟠 Login rate limit is per-edge, not per-client, behind Docker NAT
+- **Status:** `open`
+- nginx `limit_req` keys on `$binary_remote_addr`, but with Docker's published port that
+  resolves to the gateway IP for all external clients — so the limit throttles total
+  login rate rather than per-attacker. Still defeats basic brute-force.
+- **Fix:** put a real TLS edge in front that sets `X-Forwarded-For`, enable nginx
+  `real_ip` module to recover the true client IP. See `frontend/nginx.conf`.
+
+### 🟠 No account lockout / backoff on repeated failures
+- **Status:** `open`
+- Protection today is IP-rate-limiting only (`frontend/nginx.conf`). A distributed
+  attacker isn't slowed per-account.
+- **Fix:** track failed attempts per user and add temporary lockout / exponential
+  backoff in the `UserManager` (`backend/app/auth/users.py`).
+
+### 🟠 Password reset is a dead end
+- **Status:** `open`
+- The "Forgot password?" link is a no-op (`@click.prevent` in
+  `frontend/src/views/LoginView.vue`) and the backend reset router has no email
+  transport, so reset tokens go nowhere.
+- **Fix:** wire an email/SMTP transport and the reset flow, or hide the link until real.
+
+### 🟡 Email verification not enforced
+- **Status:** `accepted`
+- `is_verified` exists but login uses `active=True`, not `verified=True`; the verify
+  router isn't mounted. New users can log in unverified.
+- **Fix:** mount the verify router + email transport and switch protection to
+  `verified=True` if/when self-signup is opened up.
+
+### 🟡 Seeded admin is not a fastapi-users superuser
+- **Status:** `open`
+- `role='admin'` is the app's own RBAC, but `is_superuser=false`, so the built-in
+  user-management routes (`GET/PATCH/DELETE /api/users/{id}`) are inaccessible.
+- **Fix:** decide whether app `role` or `is_superuser` governs those routes; set
+  `is_superuser=true` for admins, or replace the fastapi-users user router with
+  role-checked endpoints.
+
+### 🟡 No TLS / HTTPS termination
+- **Status:** `open` (required before any non-local deployment)
+- Cookies are `Secure`-capable (`AUTH_COOKIE_SECURE`) but nothing terminates TLS yet.
+- **Fix:** terminate HTTPS at nginx (or an upstream proxy) and set
+  `AUTH_COOKIE_SECURE=true`.
+
+### 🟡 No HTTP security headers
+- **Status:** `open`
+- nginx serves the SPA without `Content-Security-Policy`, `X-Frame-Options`,
+  `Referrer-Policy`, or HSTS (HSTS needs TLS first).
+- **Fix:** add headers in `frontend/nginx.conf`.
+
+### 🟡 Tokens stored in plaintext in the DB
+- **Status:** `open`
+- `invite.token` is stored raw (schema comment already flags: "consider storing a hash
+  at hardening"). Anyone with DB read access can use pending invite links.
+- **Fix:** store a hash of invite/reset tokens, compare on use. See `db/init/01_schema.sql`.
+
+### 🟡 Default dev `POSTGRES_PASSWORD=changeme`
+- **Status:** `accepted` (kept to match the initialized volume)
+- **Fix:** rotate before any real deployment (requires a DB volume re-init, since the
+  password is set at first init). See `.env` / `docker-compose.yml`.
+
+### 🟡 CSRF relies solely on `SameSite=Lax`
+- **Status:** `accepted`
+- Adequate for same-origin + Lax cookies today, but no anti-CSRF token for
+  state-changing requests.
+- **Fix:** if cross-site contexts are ever introduced, add CSRF tokens.
+
+### 🟡 `fetchMe` masks server errors as "logged out"
+- **Status:** `open` (minor)
+- `frontend/src/stores/auth.js` treats any `/users/me` failure (incl. 500) as
+  unauthenticated, hiding backend errors.
+- **Fix:** distinguish 401 from 5xx and surface unexpected errors.
+
+### 🟡 No automated tests for the auth flow
+- **Status:** `open`
+- Login, remember-me, rate limiting, and route guards are only manually verified.
+- **Fix:** add backend tests (login/logout/me, lifetimes) and a frontend guard test.
+
+### 🟡 `JWT_SECRET` provisioning for deploys
+- **Status:** `open`
+- `.env` is gitignored and never committed, so deploy environments must supply
+  `JWT_SECRET` out-of-band (CI secret, host env, secrets manager). The app fails fast
+  without it — make sure the pipeline provides it.
+
+---
+
+## Resolved
+
+- 🔴 **`/api/users/me` 500 on `.local` emails** — `EmailStr` rejected the reserved TLD on
+  output; widened `UserRead.email` to `str` (input still validated). `done` 2026-06-21.
+- 🟠 **No login rate limiting** — nginx `limit_req` on `/api/auth/login`. `done` 2026-06-21.
+- 🔴 **Forgeable tokens via default `JWT_SECRET`** — removed the dev fallback; app now
+  fails fast if unset, secret provided via `.env`/compose. `done` 2026-06-21.
+- 🟡 **"Remember me" non-functional** — custom login route now issues a 30-day persistent
+  session when checked. `done` 2026-06-21.

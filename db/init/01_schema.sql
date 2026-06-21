@@ -33,6 +33,10 @@ CREATE TABLE app_user (
     role          text NOT NULL DEFAULT 'viewer'
                       CHECK (role IN ('admin','editor','viewer')),
     is_active     boolean NOT NULL DEFAULT true,
+    -- Required by fastapi-users. `role` drives app RBAC; is_superuser is the
+    -- library's own privileged flag, is_verified gates email confirmation.
+    is_superuser  boolean NOT NULL DEFAULT false,
+    is_verified   boolean NOT NULL DEFAULT false,
     last_login_at timestamptz,
     created_at    timestamptz NOT NULL DEFAULT now(),
     updated_at    timestamptz NOT NULL DEFAULT now()
@@ -77,6 +81,15 @@ CREATE TABLE invite (
 
 -- Prevent two simultaneously-pending invites for the same address.
 CREATE UNIQUE INDEX uq_invite_pending_email ON invite (email) WHERE status = 'pending';
+
+-- Single-row table holding instance-wide settings (the server's own identity,
+-- shown e.g. on the login screen). The `id` CHECK guarantees exactly one row.
+CREATE TABLE instance_setting (
+    id          boolean PRIMARY KEY DEFAULT true CHECK (id),
+    server_name text NOT NULL DEFAULT 'home-server-01',
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now()
+);
 
 -- ============================================================================
 -- REFERENCE / LOOKUP TABLES
@@ -388,6 +401,7 @@ CREATE TABLE watering_event (
 -- updated_at triggers
 -- ============================================================================
 CREATE TRIGGER trg_app_user_updated_at                BEFORE UPDATE ON app_user                FOR EACH ROW EXECUTE FUNCTION set_updated_at();
+CREATE TRIGGER trg_instance_setting_updated_at        BEFORE UPDATE ON instance_setting        FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_notification_preference_updated_at  BEFORE UPDATE ON notification_preference  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_invite_updated_at                  BEFORE UPDATE ON invite                  FOR EACH ROW EXECUTE FUNCTION set_updated_at();
 CREATE TRIGGER trg_soil_mix_updated_at                BEFORE UPDATE ON soil_mix                FOR EACH ROW EXECUTE FUNCTION set_updated_at();
