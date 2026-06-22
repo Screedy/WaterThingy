@@ -59,6 +59,46 @@ def client(_test_database):
         yield c
 
 
+@pytest.fixture
+def make_client(_test_database):
+    """Factory for independent TestClients (each with its own cookie jar)."""
+    from fastapi.testclient import TestClient
+
+    from app.app import app
+
+    created = []
+
+    def _make():
+        c = TestClient(app)
+        created.append(c)
+        return c
+
+    yield _make
+    for c in created:
+        c.close()
+
+
 # Seeded admin (db/init/02_seed.sql)
 ADMIN_EMAIL = "admin@waterthingy.local"
 ADMIN_PASSWORD = "changeme"
+
+
+def login(client, email, password):
+    res = client.post("/api/auth/login", data={"username": email, "password": password})
+    assert res.status_code == 204, res.text
+    return client
+
+
+def admin_client(make_client):
+    return login(make_client(), ADMIN_EMAIL, ADMIN_PASSWORD)
+
+
+def viewer_client(make_client):
+    """Register a fresh user (defaults to role=viewer) and log in."""
+    c = make_client()
+    email = "viewer@example.com"
+    password = "viewer-password"
+    c.post("/api/auth/register", json={
+        "email": email, "password": password, "display_name": "Viewer",
+    })
+    return login(c, email, password)

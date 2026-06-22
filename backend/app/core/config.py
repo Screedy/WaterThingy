@@ -29,6 +29,11 @@ class Settings(BaseSettings):
     auth_cookie_name: str = "waterthingy_auth"
     auth_cookie_secure: bool = False
 
+    # --- Plant reference data (Trefle) ---
+    # Optional: import endpoints return 503 until a token is configured.
+    trefle_api_key: str | None = None
+    trefle_base_url: str = "https://trefle.io/api/v1"
+
     @property
     def sqlalchemy_url(self) -> str:
         if self.database_url:

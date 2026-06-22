@@ -12,7 +12,7 @@ Conceptually you have a field node, a message broker, and a server with the brai
 
 **Database — PostgreSQL.** You actually have two data shapes here: relational config (plants, pots, species, schedules) and time-series (a continuous stream of moisture/light/temp readings). Postgres handles both; if the readings table grows large, add the TimescaleDB extension for efficient time-series queries without leaving Postgres. Don't reach for a separate InfluxDB unless you outgrow this. Honestly, for the first weeks, even SQLite is fine and removes a service to manage — start there if you want minimum friction.
 
-**Frontend — server-rendered templates + HTMX, plus a small charting library** (uPlot or Chart.js for the sensor history). HTMX keeps you out of a heavyweight JS build and is very easy to modify, pairing naturally with FastAPI or Django. If you want a richer single-page dashboard later, SvelteKit is the lightest pleasant option.
+**Frontend — Vue 3 single-page app (Vite + Tailwind CSS).** The SPA uses `vue-router` for routing and Pinia for state; authentication is cookie-JWT via `fastapi-users` (httpOnly cookie, same-origin). In production an nginx container serves the built static assets and reverse-proxies `/api/` to the FastAPI backend; in dev, Vite proxies `/api` to the backend. For sensor-history charts, a small library such as uPlot or Chart.js is the planned addition.
 
 **Firmware — this is a useful shortcut: use ESPHome.** Instead of hand-writing C++, you describe the ESP32 in YAML (sensors, the pump output, OTA updates, MQTT) and it compiles robust firmware for you. Crucially, ESPHome can talk to a plain Mosquitto broker — you do not need Home Assistant — so you keep your custom backend while getting battle-tested, easily-modifiable, over-the-air-updatable firmware. If you'd rather write code, Arduino-framework C++ or MicroPython on the ESP32 are both fine.
 
@@ -36,9 +36,8 @@ Add one more free source: Open-Meteo for weather (no API key required). Knowing 
 
 ## How to develop
 
-> Note: the frontend is a **Vue 3 + Vite SPA** (the HTMX note above is aspirational
-> from early planning). The app runs as three containers — Postgres, the FastAPI
-> backend, and an nginx-served frontend that proxies `/api/` to the backend.
+> The app runs as three containers — Postgres, the FastAPI backend, and an
+> nginx-served frontend that proxies `/api/` to the backend.
 
 ### Prerequisites
 - **Docker + Docker Compose** — the primary, batteries-included path.
@@ -107,7 +106,7 @@ Known vulnerabilities and hardening TODOs are tracked in
 [`docs/security-backlog.md`](docs/security-backlog.md).
 
 ## Development plan, in phases
-Phase 0 — Foundations. Set up a single repository with /server, /firmware, and /docs folders, pick your stack, and sketch the database schema (plants, pots, the plant↔pot relationship for mixed pots, sensor-readings, watering-events).
+Phase 0 — Foundations. Set up a single repository (`backend/`, `frontend/`, `firmware/`, `db/`, `docs/`), pick your stack, and sketch the database schema (plants, pots, the plant↔pot relationship for mixed pots, sensor-readings, watering-events).
 Phase 1 — Web app, no hardware. Build the plant/pot tracker CRUD and the dashboard, pull reference data from Perenual into your DB, and get charts rendering from fake/seeded readings. This de-risks the whole software side and is motivating because you have a real app quickly.
 Phase 2 — One read-only sensor node. A single ESP32 with the capacitive moisture and BH1750 sensors on your bench, publishing to the broker, stored and charted. Validates the whole comms-and-data pipeline before water is involved.
 Phase 3 — Actuation. Add the relay/MOSFET and pump/valve. Implement a manual "water now" button in the dashboard that flows through MQTT to the device. Test with actual water. Build in safety from the first watering: a hard maximum run-time, and ideally flow confirmation.

@@ -1,6 +1,6 @@
 import datetime, uuid
 
-from sqlalchemy import Column, ForeignKey, Table
+from sqlalchemy import Column, ForeignKey, Table, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -17,17 +17,17 @@ class PlantTag(Base):
     """ Plant Tag Model"""
     __tablename__ = "plant_tag"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     name: Mapped[str]
     tag_group: Mapped[str | None]
     color: Mapped[str | None]
-    is_system: Mapped[bool]
+    is_system: Mapped[bool] = mapped_column(default=False)
 
 
 class PlantCareProfile(Base):
     __tablename__ = "plant_care_profile"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     plant_species_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plant_species.id"))
     sun_requirement: Mapped[str | None]
     water_requirement: Mapped[str | None]
@@ -54,7 +54,7 @@ class PlantCareProfile(Base):
 class PlantSpecies(Base):
     __tablename__ = "plant_species"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     common_name: Mapped[str]
     latin_name:Mapped[str | None]
     family: Mapped[str | None]
@@ -68,21 +68,21 @@ class PlantSpecies(Base):
 class PlantInstance(Base):
     __tablename__ = "plant_instance"
 
-    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
     plant_species_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plant_species.id"))
     container_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("container.id"))
     name: Mapped[str | None]
-    status: Mapped[str]
+    status: Mapped[str] = mapped_column(default="planned")
     planted_at: Mapped[datetime.date | None]
     germinated_at: Mapped[datetime.date | None]
     transplanted_at: Mapped[datetime.date | None]
     expected_harvest_start: Mapped[datetime.date | None]
     expected_harvest_end: Mapped[datetime.date | None]
-    quantity: Mapped[int]
-    health_status: Mapped[str]
+    quantity: Mapped[int] = mapped_column(default=1)
+    health_status: Mapped[str] = mapped_column(default="unknown")
     notes: Mapped[str | None]
-    created_at: Mapped[datetime.date]
-    updated_at: Mapped[datetime.date]
+    created_at: Mapped[datetime.datetime | None] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime.datetime | None] = mapped_column(server_default=func.now())
 
     species: Mapped["PlantSpecies"] = relationship()
     container: Mapped["Container | None"] = relationship()

@@ -2,7 +2,7 @@ from fastapi import FastAPI
 
 from app.auth.deps import fastapi_users
 from app.auth.router import router as auth_router
-from app.routers import containers, instance, plants
+from app.routers import containers, instance, plants, soil_mixes, species
 from app.schemas.users import UserCreate, UserRead, UserUpdate
 
 app = FastAPI()
@@ -32,7 +32,9 @@ app.include_router(instance.router, prefix="/api")
 
 # --- Domain ---
 app.include_router(plants.router, prefix="/api")
+app.include_router(species.router, prefix="/api")
 app.include_router(containers.router, prefix="/api")
+app.include_router(soil_mixes.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["Health"])

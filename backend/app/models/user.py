@@ -1,6 +1,7 @@
 import datetime
 import uuid
 
+from sqlalchemy import func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
@@ -30,5 +31,5 @@ class User(Base):
     is_verified: Mapped[bool] = mapped_column(default=False)
 
     last_login_at: Mapped[datetime.datetime | None]
-    created_at: Mapped[datetime.datetime | None]
-    updated_at: Mapped[datetime.datetime | None]
+    created_at: Mapped[datetime.datetime | None] = mapped_column(server_default=func.now())
+    updated_at: Mapped[datetime.datetime | None] = mapped_column(server_default=func.now())
