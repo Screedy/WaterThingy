@@ -1,0 +1,151 @@
+/* ============================================================
+   Shared UI primitives (global, non-scoped).
+   Tokens (--accent, --surface, …) cascade from .wt-app in AppLayout.
+   View-specific layout classes stay in each component's scoped .css.
+   ============================================================ */
+
+@keyframes wt-fade { from { opacity: 0; } }
+@keyframes wt-roll { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* buttons */
+.wt-btn {
+  display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  padding: 9px 16px; border-radius: var(--r-sm); font-size: 13px; font-weight: 700;
+  border: 1px solid transparent; font-family: inherit;
+  transition: filter .15s, background .15s;
+}
+.wt-btn:disabled { opacity: .55; cursor: default; }
+.wt-btn.primary { background: var(--accent); color: #04130d; box-shadow: 0 4px 12px -3px color-mix(in srgb, var(--accent) 60%, transparent); }
+.wt-btn.primary:hover:not(:disabled) { filter: brightness(1.04); }
+.wt-btn.ghost { background: var(--surface); border-color: var(--border-strong); color: var(--text); }
+.wt-btn.ghost:hover:not(:disabled) { background: var(--hover); }
+.wt-btn.danger { background: var(--danger); color: #fff; }
+.wt-btn.danger:hover:not(:disabled) { filter: brightness(1.06); }
+
+/* chips */
+.wt-chip {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  padding: 4px 10px; border-radius: var(--r-pill);
+  font-size: 11.5px; font-weight: 700; line-height: 1;
+  background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border);
+}
+.wt-chip svg { width: 12px; height: 12px; flex: 0 0 auto; }
+.wt-chip.leaf { background: var(--accent-soft-2); color: var(--accent-700); border-color: transparent; }
+.wt-app.is-dark .wt-chip.leaf { color: var(--accent); }
+.wt-chip.cat { background: var(--accent); color: #04130d; border-color: transparent; }
+
+/* modal overlay + shared chrome */
+.wt-modal-overlay {
+  position: fixed; inset: 0; z-index: 90; padding: 24px;
+  background: color-mix(in srgb, #0a110c 45%, transparent);
+  backdrop-filter: blur(3px);
+  display: grid; place-items: center;
+  animation: wt-fade .18s ease;
+}
+.wt-modal-overlay.is-confirm { z-index: 95; } /* stack a confirm above a regular modal */
+
+.imp-head { display: flex; align-items: flex-start; gap: 13px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
+.imp-head-ico {
+  width: 40px; height: 40px; border-radius: var(--r-md); flex: 0 0 auto;
+  background: var(--accent-soft); color: var(--accent-700); display: grid; place-items: center;
+}
+.wt-app.is-dark .imp-head-ico { color: var(--accent); }
+.imp-title { font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
+.imp-sub { font-size: 12.5px; font-weight: 500; color: var(--text-3); margin-top: 2px; }
+.wt-modal-x {
+  margin-left: auto; width: 34px; height: 34px; flex: 0 0 auto;
+  border-radius: var(--r-sm); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-2);
+  font-size: 18px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+}
+.wt-modal-x:hover { background: var(--hover); color: var(--text); }
+.imp-foot {
+  display: flex; align-items: center; gap: 10px;
+  padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2);
+}
+.imp-msg { margin-top: 6px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+
+.imp-search {
+  display: flex; align-items: center; gap: 9px;
+  padding: 0 14px; border-radius: var(--r-pill);
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-3);
+}
+.imp-search:focus-within { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--surface); }
+.imp-search input {
+  flex: 1; min-width: 0; border: none; background: none; outline: none;
+  font-family: inherit; font-size: 13px; color: var(--text); padding: 9px 0;
+}
+.imp-search input::placeholder { color: var(--text-3); }
+
+/* form fields (grouped: shared across views' .edit-* / .cf-* / .wt-input) */
+.wt-input, .edit-input, .cf-input {
+  width: 100%; padding: 10px 13px; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--surface-2);
+  font-family: inherit; font-size: 13.5px; font-weight: 600; color: var(--text);
+  outline: none; transition: border-color .15s, background .15s;
+}
+.wt-input:focus, .edit-input:focus, .cf-input:focus { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--surface); }
+.wt-input::placeholder, .edit-input::placeholder, .cf-input::placeholder { color: var(--text-3); }
+.wt-input:disabled, .cf-input:disabled { opacity: .6; cursor: not-allowed; }
+.edit-select, .cf-select { cursor: pointer; }
+.edit-field, .cf-field { display: flex; flex-direction: column; gap: 6px; }
+/* standalone textarea (PlantsView) */
+.edit-textarea {
+  width: 100%; resize: vertical; min-height: 84px; padding: 12px 14px;
+  border-radius: var(--r-md); border: 1px solid var(--border); background: var(--surface-2);
+  font-family: inherit; font-size: 13px; font-weight: 500; color: var(--text); line-height: 1.5; outline: none;
+}
+.edit-textarea:focus { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--surface); }
+/* modifier applied on top of .cf-input (PotsView) */
+.cf-textarea { resize: vertical; min-height: 70px; font-weight: 500; line-height: 1.5; }
+
+/* confirm dialog */
+.confirm-card {
+  width: min(380px, 100%); padding: 24px 22px;
+  display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+  animation: wt-roll .2s cubic-bezier(.2, .7, .3, 1);
+}
+.confirm-ico {
+  width: 46px; height: 46px; border-radius: var(--r-md); display: grid; place-items: center;
+  background: var(--danger-soft); color: var(--danger);
+}
+.confirm-title { font-size: 16px; font-weight: 800; letter-spacing: -.2px; }
+.confirm-text { font-size: 13px; font-weight: 500; color: var(--text-3); line-height: 1.5; }
+.confirm-actions { display: flex; gap: 8px; margin-top: 8px; }
+.confirm-actions .wt-btn { min-width: 104px; justify-content: center; }
+
+/* notes box */
+.wt-notes {
+  position: relative; display: flex; gap: 10px; align-items: baseline;
+  padding: 12px 44px 12px 14px; border: 1px solid var(--border);
+  border-radius: var(--r-md); background: var(--accent-soft-2);
+}
+.wt-notes-label {
+  flex: 0 0 auto; font-size: 10px; font-weight: 800; letter-spacing: .7px;
+  text-transform: uppercase; color: var(--text-3); padding-top: 2px;
+}
+.wt-notes-text { font-size: 12.5px; font-weight: 600; color: var(--text-2); line-height: 1.5; }
+.wt-notes-text.is-empty { font-weight: 500; font-style: italic; color: var(--text-3); }
+.wt-notes-pen {
+  position: absolute; top: 7px; right: 7px; width: 26px; height: 26px;
+  border: none; border-radius: 8px; background: transparent; color: var(--text-3);
+  display: grid; place-items: center; cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.wt-notes-pen:hover { background: var(--surface); color: var(--accent-700); box-shadow: var(--shadow-sm); }
+.wt-app.is-dark .wt-notes-pen:hover { color: var(--accent); }
+
+/* health-condition badge (HealthBadge.vue uses .wt-cond; legacy names grouped for safety) */
+.wt-cond, .mp-cond, .pt-cond { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.wt-cond .dot, .mp-cond .dot, .pt-cond .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.wt-cond.ok, .mp-cond.ok, .pt-cond.ok { color: var(--accent-700); }
+.wt-app.is-dark .wt-cond.ok, .wt-app.is-dark .mp-cond.ok, .wt-app.is-dark .pt-cond.ok { color: var(--accent); }
+.wt-cond.warn, .mp-cond.warn, .pt-cond.warn { color: var(--warn); }
+.wt-cond.bad, .mp-cond.bad, .pt-cond.bad { color: var(--danger); }
+
+/* two-step wizard progress bar (grouped legacy names) */
+.add-steps, .ap-steps { display: flex; gap: 8px; padding: 14px 20px 0; }
+.add-steps span, .ap-steps span { flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--surface-3); transition: background .25s; }
+.add-steps span.is-on, .ap-steps span.is-on { background: var(--accent); }

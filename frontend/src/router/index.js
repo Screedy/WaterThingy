@@ -9,9 +9,16 @@ const routes = [
     meta: { public: true },
   },
   {
+    // Shared shell (sidebar + top bar) for all authed pages.
     path: '/',
-    name: 'dashboard',
-    component: () => import('@/views/DashboardView.vue'),
+    component: () => import('@/components/AppLayout.vue'),
+    children: [
+      { path: '', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { title: 'nav.dashboard' } },
+      // ponytail: stub views point at DashboardView; swap each as its page is built.
+      { path: 'plants', name: 'plants', component: () => import('@/views/PlantsView.vue'), meta: { title: 'nav.plants' } },
+      { path: 'pots', name: 'pots', component: () => import('@/views/PotsView.vue'), meta: { title: 'nav.pots' } },
+      { path: 'settings', name: 'settings', component: () => import('@/views/DashboardView.vue'), meta: { title: 'nav.settings' } },
+    ],
   },
 ]
 

@@ -1,17 +1,16 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '@/lib/api'
+import { i18n } from '@/i18n'
 
 // Maps fastapi-users error codes to user-facing copy. Always generic for bad
-// credentials so we never reveal whether an email exists.
+// credentials so we never reveal whether an email exists. Uses the global i18n
+// instance since this runs outside a component.
 function loginError(err) {
-  if (err.status === 400 || err.status === 401) {
-    return 'Invalid email or password.'
-  }
-  if (err.status === 429) {
-    return 'Too many attempts. Please wait a minute and try again.'
-  }
-  return 'Something went wrong. Please try again.'
+  const t = i18n.global.t
+  if (err.status === 400 || err.status === 401) return t('login.errInvalid')
+  if (err.status === 429) return t('login.errTooMany')
+  return t('login.errGeneric')
 }
 
 export const useAuthStore = defineStore('auth', () => {
