@@ -205,19 +205,23 @@ INSERT INTO plant_instance
    expected_harvest_start, expected_harvest_end, quantity, health_status, notes) VALUES
   ('11000000-0000-4000-8000-000000000001', '0c000000-0000-4000-8000-000000000001',
    '10000000-0000-4000-8000-000000000001', 'Basil', 'growing',
-   current_date - 40, current_date - 34, current_date - 10, current_date + 60, 3, 'good', NULL),
+   current_date - 40, current_date - 34, current_date - 10, current_date + 60, 3, 'good',
+   'Pinching the tips weekly to keep it bushy — already had one good harvest for pesto.'),
   ('11000000-0000-4000-8000-000000000002', '0c000000-0000-4000-8000-000000000003',
    '10000000-0000-4000-8000-000000000001', 'Rosemary', 'growing',
-   current_date - 200, NULL, NULL, NULL, 1, 'excellent', 'Overwintered on the balcony.'),
+   current_date - 200, NULL, NULL, NULL, 1, 'excellent', 'Overwintered on the balcony; shrugged off the frost.'),
   ('11000000-0000-4000-8000-000000000003', '0c000000-0000-4000-8000-000000000002',
    '10000000-0000-4000-8000-000000000002', 'Cherry Tomato', 'flowering',
-   current_date - 55, current_date - 48, current_date + 14, current_date + 75, 1, 'good', NULL),
+   current_date - 55, current_date - 48, current_date + 14, current_date + 75, 1, 'good',
+   'First trusses are setting. Side-shoots pinched out; needs a second support cane soon.'),
   ('11000000-0000-4000-8000-000000000004', '0c000000-0000-4000-8000-000000000004',
    '10000000-0000-4000-8000-000000000003', 'Strawberries', 'fruiting',
-   current_date - 90, NULL, current_date - 5, current_date + 30, 4, 'good', NULL),
+   current_date - 90, NULL, current_date - 5, current_date + 30, 4, 'good',
+   'Netted against the birds. Runners trimmed back to push energy into the fruit.'),
   ('11000000-0000-4000-8000-000000000005', '0c000000-0000-4000-8000-000000000005',
    '10000000-0000-4000-8000-000000000004', 'Pothos', 'growing',
-   current_date - 365, NULL, NULL, NULL, 1, 'good', NULL)
+   current_date - 365, NULL, NULL, NULL, 1, 'good',
+   'Happy in the low-light corner. Let the top few cm dry out before watering.')
 ON CONFLICT (id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------

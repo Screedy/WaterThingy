@@ -19,6 +19,7 @@ PG_PORT = os.environ.get("POSTGRES_PORT", "5432")
 TEST_DB = os.environ.get("TEST_POSTGRES_DB", "waterthingy_test")
 
 os.environ.setdefault("JWT_SECRET", "test-secret-not-for-prod")
+os.environ.pop("TREFLE_API_KEY", None)  # keep the import-503 test deterministic
 os.environ["DATABASE_URL"] = (
     f"postgresql+psycopg://{PG_USER}:{PG_PASSWORD}@{PG_HOST}:{PG_PORT}/{TEST_DB}"
 )

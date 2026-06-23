@@ -60,6 +60,8 @@ class PlantSpecies(Base):
     family: Mapped[str | None]
     category: Mapped[str | None]
     notes: Mapped[str | None]
+    image_url: Mapped[str | None]
+    trefle_id: Mapped[int | None]
 
     care_profile: Mapped["PlantCareProfile | None"] = relationship(uselist=False)
     tags: Mapped[list["PlantTag"]] = relationship(secondary=plant_species_tag)

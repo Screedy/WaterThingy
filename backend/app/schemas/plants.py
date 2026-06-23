@@ -55,6 +55,8 @@ class SpeciesSummary(ORMModel):
     common_name: str
     latin_name: str | None = None
     category: str | None = None
+    image_url: str | None = None
+    trefle_id: int | None = None
 
 
 class SpeciesDetail(SpeciesSummary):
@@ -122,6 +124,8 @@ class SpeciesCreate(BaseModel):
     family: str | None = None
     category: Category | None = None
     notes: str | None = None
+    image_url: str | None = None
+    trefle_id: int | None = None
     care_profile: CareProfileCreate | None = None
     tag_ids: list[uuid.UUID] = []
 
@@ -132,6 +136,9 @@ class SpeciesUpdate(BaseModel):
     family: str | None = None
     category: Category | None = None
     notes: str | None = None
+    image_url: str | None = None
+    care_profile: CareProfileCreate | None = None
+    tag_ids: list[uuid.UUID] | None = None
 
 
 class TagCreate(BaseModel):

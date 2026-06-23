@@ -168,6 +168,8 @@ CREATE TABLE plant_species (
                      'herb','vegetable','fruit','flower',
                      'houseplant','shrub','tree','succulent','other')),
     notes        text,
+    image_url    text,                          -- e.g. Trefle photo URL
+    trefle_id    integer,                        -- source id when imported from Trefle
     created_at   timestamptz NOT NULL DEFAULT now(),
     updated_at   timestamptz NOT NULL DEFAULT now()
 );

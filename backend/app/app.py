@@ -2,7 +2,7 @@ from fastapi import FastAPI
 
 from app.auth.deps import fastapi_users
 from app.auth.router import router as auth_router
-from app.routers import containers, instance, plants, soil_mixes, species
+from app.routers import containers, instance, plants, settings, soil_mixes, species
 from app.schemas.users import UserCreate, UserRead, UserUpdate
 
 app = FastAPI()
@@ -29,6 +29,9 @@ app.include_router(
 
 # --- Public (pre-auth) ---
 app.include_router(instance.router, prefix="/api")
+
+# --- Settings ---
+app.include_router(settings.router, prefix="/api")
 
 # --- Domain ---
 app.include_router(plants.router, prefix="/api")

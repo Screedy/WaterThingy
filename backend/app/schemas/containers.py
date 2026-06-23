@@ -60,6 +60,11 @@ class ContainerSummary(ORMModel):
     id: uuid.UUID
     name: str
     container_type: ContainerType | None = None
+    material: str | None = None
+    volume_liters: float | None = None
+    length_cm: float | None = None
+    width_cm: float | None = None
+    height_cm: float | None = None
     soil_mix: SoilMixSummary | None = None
 
 

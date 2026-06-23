@@ -31,6 +31,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-waterthingy}:${POSTGRES_PASSWORD:-changeme}@db:5432/${POSTGRES_DB:-waterthingy}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       AUTH_COOKIE_SECURE: ${AUTH_COOKIE_SECURE:-false}
+      TREFLE_API_KEY: ${TREFLE_API_KEY:-}
     ports:
       - "8000:8000"
     depends_on:
