@@ -1,8 +1,10 @@
 <script setup>
-import { ref, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/lib/api'
+import { languages, setLocale } from '@/i18n'
 
 // --- icon paths (from the WaterThing design) ---
 const I_eye = 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 100 6 3 3 0 000-6z'
@@ -14,15 +16,19 @@ const I_arrow = 'M5 12h14M12 5l7 7-7 7'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const { t, locale } = useI18n()
 
 // Public instance banner (server name, version, live stats). Fetched pre-auth.
 const info = ref(null)
-const connection = ref('connecting…')
+const connection = ref('connecting') // 'connecting' | 'online' | 'offline'
+const connText = computed(() =>
+  t({ online: 'login.statusOnline', offline: 'login.statusOffline', connecting: 'login.statusConnecting' }[connection.value]),
+)
 
 onMounted(async () => {
   try {
     info.value = await api.get('/instance')
-    connection.value = info.value.status
+    connection.value = info.value.status === 'online' ? 'online' : 'offline'
   } catch {
     connection.value = 'offline'
   }
@@ -39,8 +45,8 @@ const error = ref('')
 watch(dark, (v) => localStorage.setItem('wt-login-dark', v ? '1' : '0'))
 
 async function handleSubmit() {
-  if (!email.value) { error.value = 'Please enter your email.'; return }
-  if (!password.value) { error.value = 'Please enter your password.'; return }
+  if (!email.value) { error.value = t('login.errEmail'); return }
+  if (!password.value) { error.value = t('login.errPassword'); return }
   error.value = ''
   loading.value = true
   try {
@@ -75,30 +81,27 @@ async function handleSubmit() {
         </div>
         <div>
           <div class="login-brand-name">WaterThing</div>
-          <div class="login-brand-sub">{{ info?.server_name || 'home-server-01' }} · {{ connection }}</div>
+          <div class="login-brand-sub">{{ info?.server_name || 'home-server-01' }} · {{ connText }}</div>
         </div>
       </div>
 
       <div class="login-left-body">
         <div class="login-tagline">
-          Your garden,<br /><em>always in view.</em>
+          {{ t('login.taglineLine1') }}<br /><em>{{ t('login.taglineLine2') }}</em>
         </div>
-        <div class="login-desc">
-          Track your plants with live sensor data, automate watering by zone, or just use the
-          server-side plant library — hardware is optional.
-        </div>
+        <div class="login-desc">{{ t('login.desc') }}</div>
         <div class="login-stats">
           <div>
             <div class="login-stat-val">{{ info ? info.stats.water_today_liters.toFixed(1) : '—' }}<span>L</span></div>
-            <div class="login-stat-lbl">Today</div>
+            <div class="login-stat-lbl">{{ t('login.statToday') }}</div>
           </div>
           <div>
-            <div class="login-stat-val">{{ info ? info.stats.active_zones : '—' }}<span>zones</span></div>
-            <div class="login-stat-lbl">Active</div>
+            <div class="login-stat-val">{{ info ? info.stats.active_zones : '—' }}<span>{{ t('login.unitZones') }}</span></div>
+            <div class="login-stat-lbl">{{ t('login.statActive') }}</div>
           </div>
           <div>
             <div class="login-stat-val">{{ info && info.stats.avg_moisture_percent != null ? Math.round(info.stats.avg_moisture_percent) : '—' }}<span>%</span></div>
-            <div class="login-stat-lbl">Avg moisture</div>
+            <div class="login-stat-lbl">{{ t('login.statMoisture') }}</div>
           </div>
         </div>
       </div>
@@ -108,23 +111,28 @@ async function handleSubmit() {
 
     <!-- Right panel -->
     <div class="login-right">
-      <button class="login-theme-btn" type="button" @click="dark = !dark"
-        :title="dark ? 'Switch to light mode' : 'Switch to dark mode'">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-          stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path :d="dark ? I_sun : I_moon" />
-        </svg>
-      </button>
+      <div class="login-top-controls">
+        <select class="login-lang" :value="locale" @change="setLocale($event.target.value)">
+          <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.name }}</option>
+        </select>
+        <button class="login-theme-btn" type="button" @click="dark = !dark"
+          :title="dark ? t('login.toLight') : t('login.toDark')">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path :d="dark ? I_sun : I_moon" />
+          </svg>
+        </button>
+      </div>
 
       <div class="login-card">
         <div class="login-card-head">
-          <div class="login-card-title">Sign in</div>
-          <div class="login-card-sub">Welcome back — good to see you.</div>
+          <div class="login-card-title">{{ t('login.signIn') }}</div>
+          <div class="login-card-sub">{{ t('login.welcome') }}</div>
         </div>
 
         <form @submit.prevent="handleSubmit" novalidate>
           <div class="login-field">
-            <label class="login-label" for="wt-email">Email</label>
+            <label class="login-label" for="wt-email">{{ t('login.email') }}</label>
             <div class="login-input-wrap">
               <input id="wt-email" type="email" class="login-input" placeholder="you@example.com"
                 v-model="email" @input="error = ''" autocomplete="email" spellcheck="false" />
@@ -132,13 +140,13 @@ async function handleSubmit() {
           </div>
 
           <div class="login-field">
-            <label class="login-label" for="wt-pw">Password</label>
+            <label class="login-label" for="wt-pw">{{ t('login.password') }}</label>
             <div class="login-input-wrap">
               <input id="wt-pw" :type="showPw ? 'text' : 'password'" class="login-input has-btn"
                 placeholder="••••••••••" v-model="password" @input="error = ''"
                 autocomplete="current-password" />
               <button type="button" class="login-input-btn" tabindex="-1" @click="showPw = !showPw"
-                :title="showPw ? 'Hide password' : 'Show password'">
+                :title="showPw ? t('login.hidePassword') : t('login.showPassword')">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                   stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                   <path :d="showPw ? I_eyeOff : I_eye" />
@@ -157,9 +165,9 @@ async function handleSubmit() {
                   <path d="M2 6l3 3 5-5" />
                 </svg>
               </div>
-              Remember me
+              {{ t('login.rememberMe') }}
             </label>
-            <a class="login-forgot" href="#" @click.prevent>Forgot password?</a>
+            <a class="login-forgot" href="#" @click.prevent>{{ t('login.forgot') }}</a>
           </div>
 
           <button type="submit" class="login-btn" :disabled="loading">
@@ -168,10 +176,10 @@ async function handleSubmit() {
                 stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
                 <path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8" />
               </svg>
-              Signing in…
+              {{ t('login.signingIn') }}
             </span>
             <template v-else>
-              Sign in
+              {{ t('login.signIn') }}
               <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
                 stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path :d="I_arrow" />
