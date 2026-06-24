@@ -39,6 +39,7 @@ function selectGarden(id) {
 
 // --- weather (Open-Meteo, browser-direct; see lib/weather.js) ---
 const weather = ref(null)
+const weatherAt = ref(0) // epoch ms of the data we're showing (cache hit or fresh fetch)
 const weatherBusy = ref(false)
 const weatherCond = computed(() => (weather.value ? wmo(weather.value.current.weather_code)[1] : ''))
 
@@ -53,9 +54,11 @@ async function loadWeather(force = false) {
     const cached = JSON.parse(localStorage.getItem('wt-weather') || 'null')
     if (!force && cached && cached.key === key && Date.now() - cached.at < WEATHER_TTL) {
       weather.value = cached.data
+      weatherAt.value = cached.at
     } else {
       weather.value = await fetchWeather(key)
-      localStorage.setItem('wt-weather', JSON.stringify({ key, at: Date.now(), data: weather.value }))
+      weatherAt.value = Date.now()
+      localStorage.setItem('wt-weather', JSON.stringify({ key, at: weatherAt.value, data: weather.value }))
     }
   } catch {
     weather.value = null // hide the chip if location/weather can't be resolved
@@ -194,7 +197,7 @@ async function logout() {
             <span class="wt-weather-dot"></span>
           </button>
           <WeatherPanel v-if="menu === 'weather'" :weather="weather" :garden-name="garden" :refreshing="weatherBusy"
-            @close="menu = null" @refresh="loadWeather(true)" />
+            :updated-at="weatherAt" @close="menu = null" @refresh="loadWeather(true)" />
         </div>
 
         <!-- Search (placeholder — not wired yet; needs a backend search endpoint) -->

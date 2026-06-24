@@ -383,7 +383,8 @@
     "outlook": "Předpověď na 4 dny",
     "now": "Teď",
     "today": "Dnes",
-    "updated": "Aktualizováno právě teď",
+    "updated": "Aktualizováno",
+    "justNow": "právě teď",
     "refresh": "Obnovit",
     "cond": { "clear": "Jasno", "mainlyClear": "Převážně jasno", "partly": "Polojasno", "overcast": "Zataženo", "fog": "Mlha", "drizzle": "Mrholení", "rain": "Déšť", "snow": "Sníh", "showers": "Přeháňky", "thunder": "Bouřka" },
     "adv": { "hotDry": "Horko a sucho — zóny mohou zalévat více než obvykle.", "rain": "Očekává se déšť — zóny mohou zalévání vynechat.", "cold": "Zima — zalévání pozastaveno kvůli riziku mrazu." }

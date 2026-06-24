@@ -383,7 +383,8 @@
     "outlook": "4-day outlook",
     "now": "Now",
     "today": "Today",
-    "updated": "Updated just now",
+    "updated": "Updated",
+    "justNow": "just now",
     "refresh": "Refresh",
     "cond": { "clear": "Clear sky", "mainlyClear": "Mainly clear", "partly": "Partly cloudy", "overcast": "Overcast", "fog": "Fog", "drizzle": "Drizzle", "rain": "Rain", "snow": "Snow", "showers": "Rain showers", "thunder": "Thunderstorm" },
     "adv": { "hotDry": "Hot & dry — zones may water above the usual amount.", "rain": "Rain expected — zones may skip watering.", "cold": "Cold — watering paused to avoid frost stress." }
