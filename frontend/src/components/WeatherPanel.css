@@ -1,0 +1,54 @@
+/* Tokens cascade from .wt-app. Anchored under the weather chip in the top bar. */
+.wx-panel {
+  position: absolute; top: calc(100% + 8px); left: 0; width: 308px; max-width: 92vw; z-index: 80;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-lg); overflow: hidden;
+  animation: wt-roll .2s cubic-bezier(.2, .7, .3, 1); transform-origin: top left;
+}
+
+.wx-head { display: flex; align-items: center; gap: 7px; padding: 13px 15px 0; }
+.wx-loc { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-2); }
+.wx-loc svg { color: var(--text-3); flex: 0 0 auto; }
+.wx-x { margin-left: auto; width: 26px; height: 26px; border: none; background: none; color: var(--text-3); font-size: 17px; line-height: 1; cursor: pointer; border-radius: var(--r-sm); display: grid; place-items: center; }
+.wx-x:hover { background: var(--hover); color: var(--text); }
+
+.wx-now { display: flex; align-items: center; gap: 13px; padding: 6px 15px 14px; border-bottom: 1px solid var(--border); }
+.wx-now-ico { width: 46px; height: 46px; color: var(--warn); flex: 0 0 auto; }
+.wx-temp { font-size: 35px; font-weight: 800; letter-spacing: -1.5px; line-height: 1; }
+.wx-temp span { font-size: 15px; font-weight: 700; color: var(--text-3); letter-spacing: 0; margin-left: 2px; }
+.wx-cond { font-size: 14px; font-weight: 800; letter-spacing: -.3px; margin-top: 5px; }
+.wx-feels { font-size: 11.5px; font-weight: 500; color: var(--text-3); margin-top: 2px; }
+
+.wx-adv { display: flex; align-items: flex-start; gap: 9px; margin: 13px 15px 0; padding: 10px 12px; border-radius: var(--r-md); font-size: 12px; font-weight: 700; line-height: 1.4; }
+.wx-adv svg { width: 16px; height: 16px; flex: 0 0 auto; margin-top: 1px; }
+.wx-adv.warn { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
+.wx-adv.info { background: color-mix(in srgb, #5b9bd5 16%, transparent); color: #3f7fb8; }
+
+.wx-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; padding: 13px 15px; }
+.wx-card { display: flex; align-items: center; gap: 9px; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--border); }
+.wx-card svg { width: 17px; height: 17px; flex: 0 0 auto; color: var(--text-3); }
+.wx-card b { display: block; font-size: 13.5px; font-weight: 800; letter-spacing: -.3px; }
+.wx-card span { display: block; font-size: 11px; font-weight: 600; color: var(--text-3); margin-top: 1px; }
+
+.wx-sec { padding: 3px 15px 0; font-size: 10px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--text-3); }
+.wx-hours { display: flex; gap: 3px; overflow-x: auto; padding: 10px 12px 14px; border-bottom: 1px solid var(--border); }
+.wx-hour { display: flex; flex-direction: column; align-items: center; gap: 6px; flex: 0 0 auto; min-width: 40px; }
+.wx-hour-l { font-size: 11px; font-weight: 600; color: var(--text-3); }
+.wx-hour svg { width: 18px; height: 18px; color: var(--warn); }
+.wx-hour-t { font-size: 12.5px; font-weight: 800; letter-spacing: -.3px; }
+
+.wx-days { padding: 8px 15px 4px; }
+.wx-day { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.wx-day-l { font-size: 12px; font-weight: 700; min-width: 36px; }
+.wx-day svg { width: 17px; height: 17px; color: var(--warn); flex: 0 0 auto; }
+.wx-spacer { flex: 1; }
+.wx-day-min { font-size: 12px; font-weight: 600; color: var(--text-3); min-width: 26px; text-align: right; }
+.wx-day-max { font-size: 12px; font-weight: 800; min-width: 26px; text-align: right; }
+
+.wx-foot { display: flex; align-items: center; gap: 10px; padding: 10px 15px 13px; }
+.wx-updated { font-size: 11px; font-weight: 500; color: var(--text-3); }
+.wx-refresh { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; border: none; background: none; cursor: pointer; font-family: inherit; font-size: 12px; font-weight: 700; color: var(--accent-700); }
+.wt-app.is-dark .wx-refresh { color: var(--accent); }
+.wx-refresh:disabled { opacity: .6; cursor: default; }
+.wx-spin { animation: wx-rot .8s linear infinite; }
+@keyframes wx-rot { to { transform: rotate(360deg); } }
