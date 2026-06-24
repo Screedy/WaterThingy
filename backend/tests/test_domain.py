@@ -67,7 +67,27 @@ def test_assign_rejects_unknown_species(make_client):
 
 def test_reads_require_auth(make_client):
     assert make_client().get("/api/plants").status_code == 401
-    assert viewer_client(make_client).get("/api/plants").status_code == 200
+    # admin is a member of the seeded garden, so authed reads work
+    assert admin_client(make_client).get("/api/plants").status_code == 200
+
+
+def test_garden_scoping(make_client):
+    admin = admin_client(make_client)
+    gid_b = admin.post("/api/gardens", json={"name": "Garden B"}).json()["id"]
+    # a container created under garden B's header lives in garden B
+    admin.post("/api/containers", json={"name": "B Pot", "container_type": "pot"},
+               headers={"X-Garden-Id": gid_b})
+    names_b = [c["name"] for c in admin.get("/api/containers", headers={"X-Garden-Id": gid_b}).json()]
+    assert "B Pot" in names_b
+    # …and is NOT visible from the default (seeded) garden
+    names_a = [c["name"] for c in admin.get("/api/containers").json()]
+    assert "B Pot" not in names_a
+
+
+def test_garden_permission(make_client):
+    viewer = viewer_client(make_client)  # fresh user, member of no garden
+    assert viewer.get("/api/gardens").json() == []
+    assert viewer.get("/api/containers").status_code == 403
 
 
 def test_trefle_import_without_key_returns_503(make_client):

@@ -154,7 +154,10 @@ const I_POT = 'M6 8h12l-1 9a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 17L6 8zM5 8l1-3h12l1 3
           <div class="sx-facts">
             <div class="sx-fact"><span class="l">{{ t('soil.phRange') }}</span><span class="v">{{ phText(m) }}</span></div>
             <div class="sx-fact"><span class="l">{{ t('soil.drainage') }}</span><span class="v">{{ m.drainage ? tEnum('drainage', m.drainage) : '—' }}</span></div>
-            <div class="sx-fact"><span class="l">{{ t('soil.base') }}</span><span class="v">{{ base(m) || '—' }}</span></div>
+            <div class="sx-fact"><span class="l">{{ t('soil.base') }}</span>
+              <a v-if="m.product_url" class="sx-link v" :href="m.product_url" target="_blank" rel="noopener noreferrer">{{ base(m) || m.brand || '—' }}</a>
+              <span v-else class="v">{{ base(m) || '—' }}</span>
+            </div>
             <div class="sx-fact"><span class="l">{{ t('soil.category') }}</span><span class="v">{{ m.category ? tEnum('soilCategory', m.category) : '—' }}</span></div>
           </div>
 

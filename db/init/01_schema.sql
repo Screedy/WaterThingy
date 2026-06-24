@@ -99,7 +99,8 @@ CREATE TABLE instance_setting (
 -- decisions (how fast a container dries and how to read its moisture).
 CREATE TABLE soil_mix (
     id              uuid PRIMARY KEY DEFAULT uuidv7(),
-    name            text NOT NULL UNIQUE,
+    garden_id       uuid NOT NULL,                -- FK added after garden table (defined later)
+    name            text NOT NULL,
     description     text,
     components      text,                       -- legacy free-text summary (superseded by composition)
     category        text CHECK (category IN ('custom','store_bought','amended')),
@@ -114,7 +115,8 @@ CREATE TABLE soil_mix (
     notes           text,
     created_at      timestamptz NOT NULL DEFAULT now(),
     updated_at      timestamptz NOT NULL DEFAULT now(),
-    CONSTRAINT soil_mix_ph_ordered CHECK (ph_min IS NULL OR ph_max IS NULL OR ph_min <= ph_max)
+    CONSTRAINT soil_mix_ph_ordered CHECK (ph_min IS NULL OR ph_max IS NULL OR ph_min <= ph_max),
+    UNIQUE (garden_id, name)
 );
 
 -- Free-form tags for species (edible, perennial, drought_tolerant, custom, ...).
@@ -135,13 +137,28 @@ CREATE TABLE plant_tag (
 CREATE TABLE garden (
     id          uuid PRIMARY KEY DEFAULT uuidv7(),
     name        text NOT NULL,
+    garden_type text,                            -- balcony | allotment | indoor | rooftop | greenhouse | back_garden
     description text,
     latitude    double precision CHECK (latitude  BETWEEN -90  AND 90),
     longitude   double precision CHECK (longitude BETWEEN -180 AND 180),
     timezone    text NOT NULL DEFAULT 'UTC',
+    weather_location text,                       -- place name for weather (geocoded client-side); falls back to timezone city
     created_at  timestamptz NOT NULL DEFAULT now(),
     updated_at  timestamptz NOT NULL DEFAULT now()
 );
+
+-- Per-garden access control: a row grants a user access to a garden.
+CREATE TABLE garden_member (
+    garden_id  uuid NOT NULL REFERENCES garden(id)   ON DELETE CASCADE,
+    user_id    uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
+    role       text,                                 -- reserved for future per-garden roles
+    created_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (garden_id, user_id)
+);
+
+-- soil_mix.garden_id FK (soil_mix is defined before garden).
+ALTER TABLE soil_mix
+    ADD CONSTRAINT soil_mix_garden_fk FOREIGN KEY (garden_id) REFERENCES garden(id) ON DELETE CASCADE;
 
 CREATE TABLE location (
     id            uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -300,6 +317,7 @@ CREATE TABLE container (
 -- ============================================================================
 CREATE TABLE plant_instance (
     id                     uuid PRIMARY KEY DEFAULT uuidv7(),
+    garden_id              uuid NOT NULL REFERENCES garden(id) ON DELETE CASCADE,
     plant_species_id       uuid NOT NULL REFERENCES plant_species(id) ON DELETE RESTRICT,
     container_id           uuid REFERENCES container(id) ON DELETE SET NULL,
     name                   text,

@@ -29,6 +29,23 @@
     "notifEmpty": "Ve výstavbě, je potřeba doimplementovat.",
     "newGarden": "Nová zahrada"
   },
+  "search": { "placeholder": "Hledat rostliny, zóny…" },
+  "garden": {
+    "newTitle": "Nová zahrada",
+    "newSub": "Nastavte nový prostor pro pěstování — zóny, nádoby a zařízení přidáte poté.",
+    "name": "Název zahrady",
+    "namePlaceholder": "např. Střešní terasa, Zahrádka…",
+    "type": "Typ zahrady",
+    "location": "Umístění",
+    "locationPlaceholder": "např. Na jih · 3. patro",
+    "timezone": "Časové pásmo",
+    "create": "Vytvořit zahradu",
+    "creating": "Vytváření…",
+    "created": "Zahrada vytvořena.",
+    "createError": "Nepodařilo se vytvořit zahradu.",
+    "types": { "balcony": "Balkon", "allotment": "Zahrádka", "indoor": "Vnitřní", "rooftop": "Střecha", "greenhouse": "Skleník", "back_garden": "Zahrada za domem" },
+    "typeDesc": { "balcony": "Zábradlí nebo terasa", "allotment": "Záhon nebo venkovní záhon", "indoor": "Police nebo parapet", "rooftop": "Terasa nebo plochá střecha", "greenhouse": "Sklo nebo fóliovník", "back_garden": "Venkovní v úrovni země" }
+  },
   "login": {
     "signIn": "Přihlásit se",
     "welcome": "Vítejte zpět — rádi vás vidíme.",
@@ -338,6 +355,21 @@
     "signedInAs": "Přihlášen jako",
     "roleLabel": "role"
   },
+  "weather": {
+    "feelsLike": "Pocitově {t}°",
+    "humidity": "Vlhkost",
+    "wind": "Vítr",
+    "rainNow": "Déšť nyní",
+    "sunset": "Západ slunce",
+    "nextHours": "Další hodiny",
+    "outlook": "Předpověď na 4 dny",
+    "now": "Teď",
+    "today": "Dnes",
+    "updated": "Aktualizováno právě teď",
+    "refresh": "Obnovit",
+    "cond": { "clear": "Jasno", "mainlyClear": "Převážně jasno", "partly": "Polojasno", "overcast": "Zataženo", "fog": "Mlha", "drizzle": "Mrholení", "rain": "Déšť", "snow": "Sníh", "showers": "Přeháňky", "thunder": "Bouřka" },
+    "adv": { "hotDry": "Horko a sucho — zóny mohou zalévat více než obvykle.", "rain": "Očekává se déšť — zóny mohou zalévání vynechat.", "cold": "Zima — zalévání pozastaveno kvůli riziku mrazu." }
+  },
   "settings": {
     "title": "Nastavení",
     "general": "Obecné",
@@ -348,6 +380,9 @@
     "gardenNameHelp": "Každou zahradu lze také přejmenovat v přepínači zahrad v postranním panelu.",
     "timezone": "Časové pásmo",
     "timezoneHelp": "Používá se pro plánování, časové značky historie a denní souhrnné e-maily.",
+    "weatherLocation": "Místo pro počasí",
+    "weatherLocationPlaceholder": "např. Praha",
+    "weatherLocationHelp": "Město nebo místo pro předpověď počasí. Pokud zůstane prázdné, použije se město z časového pásma.",
     "languageHelp": "Jazyk rozhraní.",
     "save": "Uložit změny",
     "saved": "Nastavení uloženo.",

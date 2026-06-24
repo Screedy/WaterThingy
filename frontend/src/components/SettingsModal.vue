@@ -8,7 +8,7 @@ import { apiMessage } from '@/lib/errors'
 import { useAuthStore } from '@/stores/auth'
 import { languages, setLocale } from '@/i18n'
 
-defineEmits(['close'])
+const emit = defineEmits(['close', 'saved'])
 
 const { t, locale } = useI18n()
 const router = useRouter()
@@ -29,7 +29,7 @@ const timezones = (() => {
   try { return Intl.supportedValuesOf('timeZone') } catch { return ['UTC'] }
 })()
 
-const form = ref({ server_name: '', garden_name: '', timezone: 'UTC', language: locale.value })
+const form = ref({ server_name: '', garden_name: '', timezone: 'UTC', weather_location: '', language: locale.value })
 const loading = ref(true)
 const saving = ref(false)
 
@@ -40,6 +40,7 @@ onMounted(async () => {
       server_name: data.server_name || '',
       garden_name: data.garden_name || '',
       timezone: data.timezone || 'UTC',
+      weather_location: data.weather_location || '',
       language: locale.value,
     }
   } catch { /* keep defaults */ } finally {
@@ -54,8 +55,10 @@ async function save() {
       server_name: form.value.server_name || null,
       garden_name: form.value.garden_name || null,
       timezone: form.value.timezone || null,
+      weather_location: form.value.weather_location.trim() || null,
     })
     if (form.value.language !== locale.value) setLocale(form.value.language)
+    emit('saved')
     toast(t('settings.saved'), { type: 'success' })
   } catch (e) {
     toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'settings.saveError'))
@@ -132,6 +135,11 @@ async function logout() {
                   <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
                 </select>
                 <div class="set-help">{{ t('settings.timezoneHelp') }}</div>
+              </div>
+              <div class="set-field">
+                <label class="set-label">{{ t('settings.weatherLocation') }}</label>
+                <input v-model="form.weather_location" class="wt-input" :placeholder="t('settings.weatherLocationPlaceholder')" />
+                <div class="set-help">{{ t('settings.weatherLocationHelp') }}</div>
               </div>
               <div class="set-field">
                 <label class="set-label">{{ t('account.language') }}</label>

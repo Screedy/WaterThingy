@@ -1,18 +1,69 @@
 <script setup>
-import { ref, computed, watch, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
+import { api } from '@/lib/api'
 import { toasts, dismiss } from '@/lib/toast'
+import { fetchWeather, wmo } from '@/lib/weather'
 import SettingsModal from './SettingsModal.vue'
+import WeatherPanel from './WeatherPanel.vue'
+import NewGardenModal from './NewGardenModal.vue'
+import { toast } from '@/lib/toast'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const { t } = useI18n()
 
-// TODO: one garden for now — no garden endpoint yet (see docs/frontend-todo.md).
-const garden = 'Balcony Garden'
+// --- gardens (switcher). ponytail: switching changes the active garden's header + weather;
+// per-garden scoping of containers/plants is a separate phase. ---
+const gardens = ref([])
+const activeId = ref(localStorage.getItem('wt-garden') || '')
+const activeGarden = computed(() => gardens.value.find((g) => g.id === activeId.value) || gardens.value[0] || null)
+const garden = computed(() => activeGarden.value?.name || 'WaterThing')
+
+async function loadGardens() {
+  try {
+    gardens.value = await api.get('/gardens')
+    if (!activeGarden.value && gardens.value[0]) activeId.value = gardens.value[0].id
+  } catch { /* no gardens → weather chip stays hidden */ }
+  loadWeather()
+}
+function selectGarden(id) {
+  activeId.value = id
+  localStorage.setItem('wt-garden', id)
+  menu.value = null
+  loadWeather(true)
+}
+
+// --- weather (Open-Meteo, browser-direct; see lib/weather.js) ---
+const weather = ref(null)
+const weatherBusy = ref(false)
+const weatherCond = computed(() => (weather.value ? wmo(weather.value.current.weather_code)[1] : ''))
+
+// ponytail: 10-min localStorage cache so navigating/refreshing doesn't hammer Open-Meteo.
+const WEATHER_TTL = 10 * 60 * 1000
+async function loadWeather(force = false) {
+  const g = activeGarden.value
+  if (!g) { weather.value = null; return }
+  weatherBusy.value = true
+  try {
+    const key = g.weather_location || g.timezone || ''
+    const cached = JSON.parse(localStorage.getItem('wt-weather') || 'null')
+    if (!force && cached && cached.key === key && Date.now() - cached.at < WEATHER_TTL) {
+      weather.value = cached.data
+    } else {
+      weather.value = await fetchWeather(key)
+      localStorage.setItem('wt-weather', JSON.stringify({ key, at: Date.now(), data: weather.value }))
+    }
+  } catch {
+    weather.value = null // hide the chip if location/weather can't be resolved
+  } finally {
+    weatherBusy.value = false
+  }
+}
+onMounted(loadGardens)
 
 // [labelKey, path, icon-path].
 const nav = [
@@ -31,8 +82,16 @@ const hasUnread = false
 
 const I_gear = 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z'
 
-const menu = ref(null) // 'garden' | 'bell' | 'user' | null
+const menu = ref(null) // 'garden' | 'weather' | 'bell' | 'user' | null
 const showSettings = ref(false)
+const showNewGarden = ref(false)
+
+function onGardenCreated(g) {
+  showNewGarden.value = false
+  toast(t('garden.created'), { type: 'success' })
+  gardens.value.push(g)
+  selectGarden(g.id)
+}
 const dark = ref(localStorage.getItem('wt-dark') === '1')
 const initials = computed(() =>
   (auth.user?.display_name || auth.user?.email || '?').trim().slice(0, 1).toUpperCase(),
@@ -78,19 +137,20 @@ async function logout() {
           </button>
           <div v-if="menu === 'garden'" class="wt-gswitch-menu">
             <div class="wt-gswitch-label">{{ t('nav.garden') }}</div>
-            <div class="wt-gswitch-item is-on">
+            <button v-for="g in gardens" :key="g.id" type="button" class="wt-gswitch-item"
+              :class="{ 'is-on': g.id === activeGarden?.id }" @click="selectGarden(g.id)">
               <div>
-                <div class="n">{{ garden }}</div>
-                <div class="s">South-facing balcony</div>
+                <div class="n">{{ g.name }}</div>
+                <div v-if="g.garden_type" class="s">{{ t('garden.types.' + g.garden_type) }}</div>
               </div>
-              <svg class="check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <svg v-if="g.id === activeGarden?.id" class="check" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M5 12l5 5 9-10" />
               </svg>
-            </div>
-            <div class="wt-gswitch-add">
+            </button>
+            <button type="button" class="wt-gswitch-add" @click="showNewGarden = true; menu = null">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14" /></svg>
               {{ t('account.newGarden') }}
-            </div>
+            </button>
           </div>
         </div>
       </div>
@@ -124,6 +184,24 @@ async function logout() {
           <div class="wt-top-title">{{ route.meta.title ? t(route.meta.title) : 'WaterThing' }}</div>
         </div>
         <div class="wt-spacer"></div>
+
+        <!-- Weather -->
+        <div v-if="weather" class="wt-pop-anchor">
+          <button type="button" class="wt-weather" :class="{ 'is-open': menu === 'weather' }" @click="toggleMenu('weather')">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1.5M5.6 5.6l1 1M3 12h1.5M5.6 18.4l1-1M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></svg>
+            <b>{{ Math.round(weather.current.temperature_2m) }}°C</b>
+            <span>· {{ t('weather.cond.' + weatherCond) }}</span>
+            <span class="wt-weather-dot"></span>
+          </button>
+          <WeatherPanel v-if="menu === 'weather'" :weather="weather" :garden-name="garden" :refreshing="weatherBusy"
+            @close="menu = null" @refresh="loadWeather(true)" />
+        </div>
+
+        <!-- Search (placeholder — not wired yet; needs a backend search endpoint) -->
+        <div class="wt-topsearch">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+          <input type="search" :placeholder="t('search.placeholder')" :title="t('plants.comingSoon')" readonly />
+        </div>
 
         <!-- Notifications -->
         <div class="wt-pop-anchor">
@@ -183,7 +261,7 @@ async function logout() {
       </header>
 
       <main class="wt-content">
-        <RouterView />
+        <RouterView :key="activeGarden?.id" />
       </main>
     </div>
 
@@ -195,7 +273,8 @@ async function logout() {
       </div>
     </div>
 
-    <SettingsModal v-if="showSettings" @close="showSettings = false" />
+    <SettingsModal v-if="showSettings" @close="showSettings = false" @saved="loadGardens" />
+    <NewGardenModal v-if="showNewGarden" @created="onGardenCreated" @close="showNewGarden = false" />
   </div>
 </template>
 

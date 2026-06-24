@@ -9,29 +9,6 @@
 BEGIN;
 
 -- ----------------------------------------------------------------------------
--- Soil mixes
--- ----------------------------------------------------------------------------
-INSERT INTO soil_mix (id, name, description, category, brand, composition, drainage, water_retention, ph_min, ph_max, is_default, notes) VALUES
-  ('15000000-0000-4000-8000-000000000001', 'Herb Potting Mix', 'General mix for culinary herbs.',
-   'custom', NULL,
-   '[{"name":"Peat-free compost","percent":70},{"name":"Perlite","percent":30}]'::jsonb,
-   'high', 'medium', 6.0, 7.0, true,
-   'Extra perlite keeps drainage sharp for mediterranean herbs — they hate wet feet. Mix fresh each growing season.'),
-  ('15000000-0000-4000-8000-000000000002', 'Vegetable Mix', 'Premium potting compost',
-   'amended', 'Biobizz All-Mix',
-   '[{"name":"Premium potting compost","percent":70},{"name":"Coir","percent":20},{"name":"Vermiculite","percent":10}]'::jsonb,
-   'medium', 'high', 6.0, 6.8, false, NULL),
-  ('15000000-0000-4000-8000-000000000003', 'Universal Potting', 'General purpose compost',
-   'store_bought', 'Westland General Purpose',
-   '[{"name":"General purpose compost","percent":100}]'::jsonb,
-   'medium', 'medium', 5.5, 6.5, false, NULL),
-  ('15000000-0000-4000-8000-000000000004', 'Cactus & Succulent', 'Sandy grit compost',
-   'store_bought', 'Westland Cacti & Succulent',
-   '[{"name":"Sandy grit compost","percent":100}]'::jsonb,
-   'very_high', 'low', 6.0, 7.0, false, NULL)
-ON CONFLICT (id) DO NOTHING;
-
--- ----------------------------------------------------------------------------
 -- Plant tags (system tags + one custom example)
 -- ----------------------------------------------------------------------------
 INSERT INTO plant_tag (id, name, tag_group, color, is_system) VALUES
@@ -85,6 +62,34 @@ INSERT INTO garden (id, name, description, latitude, longitude, timezone) VALUES
   ('0a000000-0000-4000-8000-000000000001', 'Balcony Garden',
    'South-facing apartment balcony plus a kitchen windowsill.',
    50.0755, 14.4378, 'Europe/Prague')
+ON CONFLICT (id) DO NOTHING;
+
+-- Grant the seeded admin access to the seeded garden.
+INSERT INTO garden_member (garden_id, user_id, role) VALUES
+  ('0a000000-0000-4000-8000-000000000001', '17000000-0000-4000-8000-000000000001', 'owner')
+ON CONFLICT DO NOTHING;
+
+-- ----------------------------------------------------------------------------
+-- Soil mixes (per-garden; defined after garden so the FK resolves)
+-- ----------------------------------------------------------------------------
+INSERT INTO soil_mix (id, garden_id, name, description, category, brand, composition, drainage, water_retention, ph_min, ph_max, is_default, notes) VALUES
+  ('15000000-0000-4000-8000-000000000001', '0a000000-0000-4000-8000-000000000001', 'Herb Potting Mix', 'General mix for culinary herbs.',
+   'custom', NULL,
+   '[{"name":"Peat-free compost","percent":70},{"name":"Perlite","percent":30}]'::jsonb,
+   'high', 'medium', 6.0, 7.0, true,
+   'Extra perlite keeps drainage sharp for mediterranean herbs — they hate wet feet. Mix fresh each growing season.'),
+  ('15000000-0000-4000-8000-000000000002', '0a000000-0000-4000-8000-000000000001', 'Vegetable Mix', 'Premium potting compost',
+   'amended', 'Biobizz All-Mix',
+   '[{"name":"Premium potting compost","percent":70},{"name":"Coir","percent":20},{"name":"Vermiculite","percent":10}]'::jsonb,
+   'medium', 'high', 6.0, 6.8, false, NULL),
+  ('15000000-0000-4000-8000-000000000003', '0a000000-0000-4000-8000-000000000001', 'Universal Potting', 'General purpose compost',
+   'store_bought', 'Westland General Purpose',
+   '[{"name":"General purpose compost","percent":100}]'::jsonb,
+   'medium', 'medium', 5.5, 6.5, false, NULL),
+  ('15000000-0000-4000-8000-000000000004', '0a000000-0000-4000-8000-000000000001', 'Cactus & Succulent', 'Sandy grit compost',
+   'store_bought', 'Westland Cacti & Succulent',
+   '[{"name":"Sandy grit compost","percent":100}]'::jsonb,
+   'very_high', 'low', 6.0, 7.0, false, NULL)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO location (id, garden_id, name, description, location_type, sun_exposure, notes) VALUES
@@ -210,24 +215,24 @@ INSERT INTO container
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO plant_instance
-  (id, plant_species_id, container_id, name, status, planted_at, germinated_at,
+  (id, garden_id, plant_species_id, container_id, name, status, planted_at, germinated_at,
    expected_harvest_start, expected_harvest_end, quantity, health_status, notes) VALUES
-  ('11000000-0000-4000-8000-000000000001', '0c000000-0000-4000-8000-000000000001',
+  ('11000000-0000-4000-8000-000000000001', '0a000000-0000-4000-8000-000000000001', '0c000000-0000-4000-8000-000000000001',
    '10000000-0000-4000-8000-000000000001', 'Basil', 'growing',
    current_date - 40, current_date - 34, current_date - 10, current_date + 60, 3, 'good',
    'Pinching the tips weekly to keep it bushy — already had one good harvest for pesto.'),
-  ('11000000-0000-4000-8000-000000000002', '0c000000-0000-4000-8000-000000000003',
+  ('11000000-0000-4000-8000-000000000002', '0a000000-0000-4000-8000-000000000001', '0c000000-0000-4000-8000-000000000003',
    '10000000-0000-4000-8000-000000000001', 'Rosemary', 'growing',
    current_date - 200, NULL, NULL, NULL, 1, 'excellent', 'Overwintered on the balcony; shrugged off the frost.'),
-  ('11000000-0000-4000-8000-000000000003', '0c000000-0000-4000-8000-000000000002',
+  ('11000000-0000-4000-8000-000000000003', '0a000000-0000-4000-8000-000000000001', '0c000000-0000-4000-8000-000000000002',
    '10000000-0000-4000-8000-000000000002', 'Cherry Tomato', 'flowering',
    current_date - 55, current_date - 48, current_date + 14, current_date + 75, 1, 'good',
    'First trusses are setting. Side-shoots pinched out; needs a second support cane soon.'),
-  ('11000000-0000-4000-8000-000000000004', '0c000000-0000-4000-8000-000000000004',
+  ('11000000-0000-4000-8000-000000000004', '0a000000-0000-4000-8000-000000000001', '0c000000-0000-4000-8000-000000000004',
    '10000000-0000-4000-8000-000000000003', 'Strawberries', 'fruiting',
    current_date - 90, NULL, current_date - 5, current_date + 30, 4, 'good',
    'Netted against the birds. Runners trimmed back to push energy into the fruit.'),
-  ('11000000-0000-4000-8000-000000000005', '0c000000-0000-4000-8000-000000000005',
+  ('11000000-0000-4000-8000-000000000005', '0a000000-0000-4000-8000-000000000001', '0c000000-0000-4000-8000-000000000005',
    '10000000-0000-4000-8000-000000000004', 'Pothos', 'growing',
    current_date - 365, NULL, NULL, NULL, 1, 'good',
    'Happy in the low-light corner. Let the top few cm dry out before watering.')

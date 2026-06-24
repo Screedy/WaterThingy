@@ -10,6 +10,7 @@ class SoilMix(Base):
     __tablename__ = "soil_mix"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    garden_id: Mapped[uuid.UUID]
     name: Mapped[str]
     description: Mapped[str | None]
     components: Mapped[str | None]

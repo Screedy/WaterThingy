@@ -154,7 +154,13 @@
   display: flex;
   align-items: center;
   gap: 8px;
+  width: 100%;
+  text-align: left;
   padding: 8px 9px;
+  border: none;
+  background: none;
+  font-family: inherit;
+  color: inherit;
   border-radius: var(--r-sm);
   cursor: pointer;
 }
@@ -186,14 +192,19 @@
   display: flex;
   align-items: center;
   gap: 7px;
+  width: 100%;
   margin-top: 4px;
   padding: 9px 9px 6px;
+  border: none;
   border-top: 1px solid var(--border);
+  background: none;
+  font-family: inherit;
   color: var(--accent-700);
   font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }
+.wt-gswitch-add:hover { color: var(--accent); }
 .wt-app.is-dark .wt-gswitch-add {
   color: var(--accent);
 }
@@ -301,6 +312,31 @@ button.wt-navitem {
 .wt-spacer {
   flex: 1;
 }
+.wt-topsearch {
+  display: flex; align-items: center; gap: 9px; flex: 0 1 220px; min-width: 0;
+  padding: 0 14px; border-radius: var(--r-pill);
+  background: var(--surface-2); border: 1px solid var(--border); color: var(--text-3);
+}
+.wt-topsearch svg { flex: 0 0 auto; }
+.wt-topsearch input {
+  flex: 1; min-width: 0; border: none; background: none; outline: none; cursor: text;
+  font-family: inherit; font-size: 13.5px; color: var(--text); padding: 9px 0;
+}
+.wt-topsearch input::placeholder { color: var(--text-3); }
+
+.wt-weather {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--border); background: var(--surface); color: var(--text-2);
+  font-family: inherit; font-size: 13px; cursor: pointer; white-space: nowrap;
+  transition: background .15s, border-color .15s;
+}
+.wt-weather:hover, .wt-weather.is-open { background: var(--hover); border-color: var(--border-strong); }
+.wt-weather svg { color: var(--warn); flex: 0 0 auto; }
+.wt-weather b { font-weight: 800; color: var(--text); }
+.wt-weather span { color: var(--text-3); font-weight: 600; }
+.wt-weather-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-left: 2px; flex: 0 0 auto; }
+
 .wt-iconbtn {
   position: relative;
   width: 38px;

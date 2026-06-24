@@ -29,6 +29,23 @@
     "notifEmpty": "Work in progress, needs implementing.",
     "newGarden": "New garden"
   },
+  "search": { "placeholder": "Search plants, zones…" },
+  "garden": {
+    "newTitle": "New garden",
+    "newSub": "Set up a new growing space — add zones, containers and devices after.",
+    "name": "Garden name",
+    "namePlaceholder": "e.g. Roof Terrace, Allotment Plot…",
+    "type": "Garden type",
+    "location": "Location",
+    "locationPlaceholder": "e.g. South-facing · 3rd floor",
+    "timezone": "Timezone",
+    "create": "Create garden",
+    "creating": "Creating…",
+    "created": "Garden created.",
+    "createError": "Could not create garden.",
+    "types": { "balcony": "Balcony", "allotment": "Allotment", "indoor": "Indoor", "rooftop": "Rooftop", "greenhouse": "Greenhouse", "back_garden": "Back garden" },
+    "typeDesc": { "balcony": "Railing or terrace", "allotment": "Plot or outdoor bed", "indoor": "Shelf or windowsill", "rooftop": "Terrace or flat roof", "greenhouse": "Glass or polytunnel", "back_garden": "Ground-level outdoor" }
+  },
   "login": {
     "signIn": "Sign in",
     "welcome": "Welcome back — good to see you.",
@@ -338,6 +355,21 @@
     "signedInAs": "Signed in as",
     "roleLabel": "role"
   },
+  "weather": {
+    "feelsLike": "Feels like {t}°",
+    "humidity": "Humidity",
+    "wind": "Wind",
+    "rainNow": "Rain now",
+    "sunset": "Sunset",
+    "nextHours": "Next hours",
+    "outlook": "4-day outlook",
+    "now": "Now",
+    "today": "Today",
+    "updated": "Updated just now",
+    "refresh": "Refresh",
+    "cond": { "clear": "Clear sky", "mainlyClear": "Mainly clear", "partly": "Partly cloudy", "overcast": "Overcast", "fog": "Fog", "drizzle": "Drizzle", "rain": "Rain", "snow": "Snow", "showers": "Rain showers", "thunder": "Thunderstorm" },
+    "adv": { "hotDry": "Hot & dry — zones may water above the usual amount.", "rain": "Rain expected — zones may skip watering.", "cold": "Cold — watering paused to avoid frost stress." }
+  },
   "settings": {
     "title": "Settings",
     "general": "General",
@@ -348,6 +380,9 @@
     "gardenNameHelp": "Each garden can also be renamed from the garden switcher in the sidebar.",
     "timezone": "Timezone",
     "timezoneHelp": "Used for scheduling, history timestamps and daily summary emails.",
+    "weatherLocation": "Weather location",
+    "weatherLocationPlaceholder": "e.g. Prague",
+    "weatherLocationHelp": "City or place used for the weather forecast. Defaults to the timezone city if left blank.",
     "languageHelp": "Language for the interface.",
     "save": "Save changes",
     "saved": "Settings saved.",

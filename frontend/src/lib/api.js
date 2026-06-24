@@ -6,6 +6,11 @@ const BASE = '/api'
 async function request(path, { method = 'GET', body, form } = {}) {
   const opts = { method, credentials: 'include', headers: {} }
 
+  // ponytail: active garden lives in localStorage (written by AppLayout's switcher).
+  // Backend scopes/permission-checks every domain request by this header.
+  const gardenId = localStorage.getItem('wt-garden')
+  if (gardenId) opts.headers['X-Garden-Id'] = gardenId
+
   if (form) {
     // OAuth2 password flow (fastapi-users login) wants form-encoded data.
     opts.body = new URLSearchParams(form)

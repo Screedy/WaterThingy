@@ -71,6 +71,7 @@ class PlantInstance(Base):
     __tablename__ = "plant_instance"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    garden_id: Mapped[uuid.UUID]
     plant_species_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("plant_species.id"))
     container_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("container.id"))
     name: Mapped[str | None]
