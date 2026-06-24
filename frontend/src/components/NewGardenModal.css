@@ -1,0 +1,37 @@
+/* Primitives (.wt-modal-overlay, .imp-*, .wt-input, .wt-btn, .cf-field, .cf-opt) are global. */
+.ng-modal {
+  width: min(640px, 100%); max-height: 92vh;
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
+  animation: wt-roll .22s cubic-bezier(.2, .7, .3, 1); transform-origin: top center;
+}
+.ng-body { flex: 1; overflow: auto; padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+.ng-body .cf-field > label { font-size: 12.5px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.ng-seclabel { font-size: 12.5px; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+
+.ng-types { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.ng-type {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 8px; text-align: left;
+  padding: 16px; border: 1px solid var(--border); border-radius: var(--r-md);
+  background: var(--surface-2); cursor: pointer; font-family: inherit;
+  transition: background .15s, border-color .15s, box-shadow .15s;
+}
+.ng-type:hover { background: var(--surface); border-color: var(--border-strong); }
+.ng-type.is-sel { background: var(--accent-soft-2); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.ng-type-ico { width: 36px; height: 36px; border-radius: 10px; background: var(--surface-3); color: var(--text-2); display: grid; place-items: center; }
+.ng-type.is-sel .ng-type-ico { background: var(--accent-soft); color: var(--accent-700); }
+.wt-app.is-dark .ng-type.is-sel .ng-type-ico { color: var(--accent); }
+.ng-type-n { font-size: 14px; font-weight: 800; letter-spacing: -.2px; }
+.ng-type-d { font-size: 12px; font-weight: 600; color: var(--text-3); }
+
+.ng-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ng-loc { position: relative; }
+.ng-loc svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
+.ng-loc .wt-input { padding-left: 36px; }
+.ng-select { cursor: pointer; }
+
+.ng-spacer { flex: 1; }
+
+@media (max-width: 560px) { .ng-types, .ng-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 420px) { .ng-types, .ng-grid { grid-template-columns: 1fr; } }
