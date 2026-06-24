@@ -77,6 +77,16 @@
 }
 .imp-search input::placeholder { color: var(--text-3); }
 
+/* plain pill search input (local list filter) */
+.wt-search {
+  min-width: 200px; padding: 8px 14px; border-radius: var(--r-pill);
+  border: 1px solid var(--border); background: var(--surface-2);
+  font-family: inherit; font-size: 13px; color: var(--text);
+  outline: none; transition: border-color .15s, background .15s;
+}
+.wt-search::placeholder { color: var(--text-3); }
+.wt-search:focus { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); background: var(--surface); }
+
 /* form fields (grouped: shared across views' .edit-* / .cf-* / .wt-input) */
 .wt-input, .edit-input, .cf-input {
   width: 100%; padding: 10px 13px; border-radius: var(--r-sm);
@@ -116,26 +126,7 @@
 .confirm-actions { display: flex; gap: 8px; margin-top: 8px; }
 .confirm-actions .wt-btn { min-width: 104px; justify-content: center; }
 
-/* notes box */
-.wt-notes {
-  position: relative; display: flex; gap: 10px; align-items: baseline;
-  padding: 12px 44px 12px 14px; border: 1px solid var(--border);
-  border-radius: var(--r-md); background: var(--accent-soft-2);
-}
-.wt-notes-label {
-  flex: 0 0 auto; font-size: 10px; font-weight: 800; letter-spacing: .7px;
-  text-transform: uppercase; color: var(--text-3); padding-top: 2px;
-}
-.wt-notes-text { font-size: 12.5px; font-weight: 600; color: var(--text-2); line-height: 1.5; }
-.wt-notes-text.is-empty { font-weight: 500; font-style: italic; color: var(--text-3); }
-.wt-notes-pen {
-  position: absolute; top: 7px; right: 7px; width: 26px; height: 26px;
-  border: none; border-radius: 8px; background: transparent; color: var(--text-3);
-  display: grid; place-items: center; cursor: pointer;
-  transition: background .15s, color .15s, box-shadow .15s;
-}
-.wt-notes-pen:hover { background: var(--surface); color: var(--accent-700); box-shadow: var(--shadow-sm); }
-.wt-app.is-dark .wt-notes-pen:hover { color: var(--accent); }
+/* notes box lives in components/NotesBox.vue (scoped) */
 
 /* health-condition badge (HealthBadge.vue uses .wt-cond; legacy names grouped for safety) */
 .wt-cond, .mp-cond, .pt-cond { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
@@ -144,6 +135,21 @@
 .wt-app.is-dark .wt-cond.ok, .wt-app.is-dark .mp-cond.ok, .wt-app.is-dark .pt-cond.ok { color: var(--accent); }
 .wt-cond.warn, .mp-cond.warn, .pt-cond.warn { color: var(--warn); }
 .wt-cond.bad, .mp-cond.bad, .pt-cond.bad { color: var(--danger); }
+
+/* filter tabs (pill segmented with counts) */
+.wt-tabs, .pt-tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill); flex-wrap: wrap; }
+.wt-tab, .pt-tab {
+  border: none; background: none; font-family: inherit; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 6px 13px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 700; color: var(--text-2);
+  transition: background .15s, color .15s;
+}
+.wt-tab span, .pt-tab span { font-size: 11px; font-weight: 800; color: var(--text-3); }
+.wt-tab:hover, .pt-tab:hover { background: var(--hover); color: var(--text); }
+.wt-tab.is-on, .pt-tab.is-on { background: var(--accent-soft); color: var(--accent-700); }
+.wt-tab.is-on span, .pt-tab.is-on span { color: var(--accent-700); }
+.wt-app.is-dark .wt-tab.is-on, .wt-app.is-dark .wt-tab.is-on span,
+.wt-app.is-dark .pt-tab.is-on, .wt-app.is-dark .pt-tab.is-on span { color: var(--accent); }
 
 /* two-step wizard progress bar (grouped legacy names) */
 .add-steps, .ap-steps { display: flex; gap: 8px; padding: 14px 20px 0; }

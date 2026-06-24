@@ -19,6 +19,7 @@ const nav = [
   ['nav.dashboard', '/', 'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10'],
   ['nav.plants', '/plants', 'M12 3.2C12 3.2 6.4 9 6.4 13.4a5.6 5.6 0 0 0 11.2 0C17.6 9 12 3.2 12 3.2z'],
   ['nav.pots', '/pots', 'M5 8h14l-1.4 10.5a2 2 0 0 1-2 1.7H8.4a2 2 0 0 1-2-1.7L5 8zM4 7.5 5 5h14l1 2.5'],
+  ['nav.soil', '/soil', 'M3 12l9 5 9-5M3 7l9 5 9-5M3 17l9 5 9-5'],
 ]
 
 function isActive(path) {

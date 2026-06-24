@@ -4,20 +4,8 @@
 .pt-msg { padding: 40px 4px; text-align: center; font-size: 13px; font-weight: 600; color: var(--text-3); }
 
 /* toolbar */
-.pt-toolbar { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
-.pt-tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill); }
-.pt-tab {
-  border: none; background: none; font-family: inherit; cursor: pointer;
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 6px 13px; border-radius: var(--r-pill); font-size: 12.5px; font-weight: 700; color: var(--text-2);
-  transition: background .15s, color .15s;
-}
-.pt-tab span { font-size: 11px; font-weight: 800; color: var(--text-3); }
-.pt-tab:hover { background: var(--hover); color: var(--text); }
-.pt-tab.is-on { background: var(--accent-soft); color: var(--accent-700); }
-.pt-tab.is-on span { color: var(--accent-700); }
-.wt-app.is-dark .pt-tab.is-on, .wt-app.is-dark .pt-tab.is-on span { color: var(--accent); }
-.pt-summary { font-size: 12px; font-weight: 600; color: var(--text-3); white-space: nowrap; }
+.pt-toolbar { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; flex-wrap: wrap; }
+.pt-summary { font-size: 12px; font-weight: 600; color: var(--text-3); white-space: nowrap; text-align: right; margin: 0 2px 14px; }
 
 /* column header */
 .pt-colhead {
@@ -84,6 +72,10 @@
 .wt-app.is-dark .pt-pl-ico { color: var(--accent); }
 .pt-pl-n { font-size: 13px; font-weight: 700; }
 .pt-pl-latin { font-size: 11.5px; font-weight: 600; font-style: italic; color: var(--text-3); }
+/* fixed-width slots so status + condition line up across rows */
+.pt-pl .wt-chip { min-width: 88px; justify-content: center; }
+.pt-pl .wt-cond { width: 94px; }
+.pt-pl-since { flex: 0 0 auto; width: 92px; text-align: right; font-size: 12px; font-weight: 600; color: var(--text-3); white-space: nowrap; }
 .pt-pl-empty { font-size: 12.5px; font-weight: 600; font-style: italic; color: var(--text-3); padding: 4px 2px; }
 
 .pt-foot { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
@@ -104,11 +96,6 @@
 .cf-rule { border: none; border-top: 1px solid var(--border); margin: 2px 0; }
 .cf-field { min-width: 0; gap: 7px; }
 .cf-field > label { font-size: 11px; font-weight: 700; color: var(--text-2); display: flex; align-items: center; gap: 8px; }
-
-.cf-namerow { display: flex; gap: 12px; align-items: flex-end; }
-.cf-grow { flex: 1; }
-.cf-idcol { width: 110px; flex: 0 0 auto; }
-.cf-id { font-family: var(--font-mono, ui-monospace, monospace); color: var(--text-3); text-transform: uppercase; }
 
 .cf-sec { display: flex; align-items: center; gap: 8px; font-size: 11px; font-weight: 800; letter-spacing: .7px; text-transform: uppercase; color: var(--text-3); }
 .cf-sec > svg { width: 15px; height: 15px; flex: 0 0 auto; color: var(--text-3); }
@@ -167,6 +154,16 @@
 
 /* soil + drainage two-up */
 .cf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; }
+.cf-soilrow { display: flex; gap: 8px; }
+.cf-soilrow .cf-input { flex: 1; min-width: 0; }
+.cf-soilbtn {
+  width: 40px; flex: 0 0 auto; border-radius: var(--r-sm);
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);
+  display: grid; place-items: center; cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.cf-soilbtn:hover { background: var(--hover); color: var(--accent-700); border-color: var(--border-strong); }
+.wt-app.is-dark .cf-soilbtn:hover { color: var(--accent); }
 .cf-toggle {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
   padding: 10px 14px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface-2);

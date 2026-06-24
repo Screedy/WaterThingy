@@ -72,6 +72,7 @@ class PlantListItem(ORMModel):
     status: str
     health_status: str
     quantity: int
+    planted_at: datetime.date | None = None
     species: SpeciesSummary
     container: ContainerSummary | None = None
 

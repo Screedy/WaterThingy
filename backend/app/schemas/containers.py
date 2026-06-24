@@ -6,8 +6,14 @@ from pydantic import BaseModel
 from app.schemas.base import ORMModel
 
 # Enum values mirror the CHECK constraints in db/init/01_schema.sql.
-Drainage = Literal["poor", "moderate", "free_draining", "fast", "unknown"]
+Drainage = Literal["low", "medium", "high", "very_high"]
 WaterRetention = Literal["low", "medium", "high", "unknown"]
+SoilCategory = Literal["custom", "store_bought", "amended"]
+
+
+class CompItem(BaseModel):
+    name: str
+    percent: float = 0
 ContainerType = Literal[
     "pot", "balcony_box", "raised_bed", "greenhouse_bed",
     "outdoor_bed", "indoor_pot", "hydroponic_container", "other",
@@ -25,6 +31,10 @@ class SoilMixSummary(ORMModel):
 class SoilMixOut(SoilMixSummary):
     description: str | None = None
     components: str | None = None
+    category: SoilCategory | None = None
+    brand: str | None = None
+    product_url: str | None = None
+    composition: list[CompItem] = []
     ph_min: float | None = None
     ph_max: float | None = None
     is_default: bool = False
@@ -35,6 +45,10 @@ class SoilMixCreate(BaseModel):
     name: str
     description: str | None = None
     components: str | None = None
+    category: SoilCategory | None = None
+    brand: str | None = None
+    product_url: str | None = None
+    composition: list[CompItem] = []
     drainage: Drainage | None = None
     water_retention: WaterRetention | None = None
     ph_min: float | None = None
@@ -47,6 +61,10 @@ class SoilMixUpdate(BaseModel):
     name: str | None = None
     description: str | None = None
     components: str | None = None
+    category: SoilCategory | None = None
+    brand: str | None = None
+    product_url: str | None = None
+    composition: list[CompItem] | None = None
     drainage: Drainage | None = None
     water_retention: WaterRetention | None = None
     ph_min: float | None = None

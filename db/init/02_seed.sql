@@ -11,15 +11,24 @@ BEGIN;
 -- ----------------------------------------------------------------------------
 -- Soil mixes
 -- ----------------------------------------------------------------------------
-INSERT INTO soil_mix (id, name, description, components, drainage, water_retention, ph_min, ph_max, is_default, notes) VALUES
+INSERT INTO soil_mix (id, name, description, category, brand, composition, drainage, water_retention, ph_min, ph_max, is_default, notes) VALUES
   ('15000000-0000-4000-8000-000000000001', 'Herb Potting Mix', 'General mix for culinary herbs.',
-   'peat-free compost + perlite', 'free_draining', 'medium', 6.0, 7.0, true, NULL),
-  ('15000000-0000-4000-8000-000000000002', 'Vegetable Mix', 'Moisture-retentive mix for fruiting veg.',
-   'compost + coir + vermiculite', 'moderate', 'high', 6.0, 6.8, false, NULL),
-  ('15000000-0000-4000-8000-000000000003', 'Strawberry Mix', 'Slightly acidic, free-draining.',
-   'compost + sand + leaf mould', 'free_draining', 'medium', 5.5, 6.5, false, NULL),
-  ('15000000-0000-4000-8000-000000000004', 'Houseplant Mix', 'Airy mix for indoor foliage plants.',
-   'coir + perlite + bark', 'free_draining', 'low', 6.0, 7.0, false, NULL)
+   'custom', NULL,
+   '[{"name":"Peat-free compost","percent":70},{"name":"Perlite","percent":30}]'::jsonb,
+   'high', 'medium', 6.0, 7.0, true,
+   'Extra perlite keeps drainage sharp for mediterranean herbs — they hate wet feet. Mix fresh each growing season.'),
+  ('15000000-0000-4000-8000-000000000002', 'Vegetable Mix', 'Premium potting compost',
+   'amended', 'Biobizz All-Mix',
+   '[{"name":"Premium potting compost","percent":70},{"name":"Coir","percent":20},{"name":"Vermiculite","percent":10}]'::jsonb,
+   'medium', 'high', 6.0, 6.8, false, NULL),
+  ('15000000-0000-4000-8000-000000000003', 'Universal Potting', 'General purpose compost',
+   'store_bought', 'Westland General Purpose',
+   '[{"name":"General purpose compost","percent":100}]'::jsonb,
+   'medium', 'medium', 5.5, 6.5, false, NULL),
+  ('15000000-0000-4000-8000-000000000004', 'Cactus & Succulent', 'Sandy grit compost',
+   'store_bought', 'Westland Cacti & Succulent',
+   '[{"name":"Sandy grit compost","percent":100}]'::jsonb,
+   'very_high', 'low', 6.0, 7.0, false, NULL)
 ON CONFLICT (id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------

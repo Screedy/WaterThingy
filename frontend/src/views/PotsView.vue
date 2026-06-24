@@ -3,10 +3,12 @@ import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
-import { tEnum, pretty, fmtHarvest, today } from '@/lib/format'
+import { tEnum, pretty, fmtDay, fmtHarvest, today } from '@/lib/format'
 import { apiMessage } from '@/lib/errors'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HealthBadge from '@/components/HealthBadge.vue'
+import NotesBox from '@/components/NotesBox.vue'
+import SoilMixModal from '@/components/SoilMixModal.vue'
 
 const { t } = useI18n()
 
@@ -34,8 +36,9 @@ async function load() {
 
 const plantsIn = (id) => plants.value.filter((p) => p.container && p.container.id === id)
 
-// filter tabs
+// filter tabs + text search
 const tab = ref('all')
+const q = ref('')
 const isPot = (c) => c.container_type === 'pot' || c.container_type === 'indoor_pot'
 const isBox = (c) => c.container_type === 'balcony_box'
 const counts = computed(() => ({
@@ -44,11 +47,18 @@ const counts = computed(() => ({
   boxes: containers.value.filter(isBox).length,
   empty: containers.value.filter((c) => !plantsIn(c.id).length).length,
 }))
+function matchQ(c) {
+  const s = q.value.trim().toLowerCase()
+  if (!s) return true
+  const plantNames = plantsIn(c.id).map((p) => `${p.name || ''} ${p.species.common_name}`).join(' ')
+  return `${c.name} ${c.material || ''} ${c.container_type || ''} ${plantNames}`.toLowerCase().includes(s)
+}
 const shown = computed(() => {
-  if (tab.value === 'pots') return containers.value.filter(isPot)
-  if (tab.value === 'boxes') return containers.value.filter(isBox)
-  if (tab.value === 'empty') return containers.value.filter((c) => !plantsIn(c.id).length)
-  return containers.value
+  let list = containers.value
+  if (tab.value === 'pots') list = list.filter(isPot)
+  else if (tab.value === 'boxes') list = list.filter(isBox)
+  else if (tab.value === 'empty') list = list.filter((c) => !plantsIn(c.id).length)
+  return list.filter(matchQ)
 })
 
 const stats = computed(() => ({
@@ -148,6 +158,26 @@ const formDirty = computed(() => {
 
 const num = (v) => (v === '' || v == null ? null : Number(v))
 
+// --- soil mix management (from the container form's soil field) ---
+const showSoil = ref(false)
+const soilTarget = ref(null) // soil-mix object to edit, or null for new
+
+function newSoil() { soilTarget.value = null; showSoil.value = true }
+function editSoil() {
+  soilTarget.value = soils.value.find((s) => s.id === form.value.soil_mix_id) || null
+  showSoil.value = true
+}
+async function onSoilSaved(mix) {
+  showSoil.value = false
+  try { soils.value = await api.get('/soil-mixes') } catch { /* keep stale list */ }
+  form.value.soil_mix_id = mix.id
+}
+function onSoilDeleted(id) {
+  showSoil.value = false
+  soils.value = soils.value.filter((s) => s.id !== id)
+  if (form.value.soil_mix_id === id) form.value.soil_mix_id = ''
+}
+
 async function saveForm() {
   const f = form.value
   if (!f.name.trim()) return
@@ -188,6 +218,16 @@ async function removeContainer() {
     toast(apiMessage(e, { 403: 'pots.noPermission' }, 'pots.deleteError'))
   } finally {
     saving.value = false
+  }
+}
+
+// inline-edit a container's notes (NotesBox)
+async function saveNotes(c, v) {
+  try {
+    await api.patch(`/containers/${c.id}`, { notes: v || null })
+    await load()
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'pots.noPermission' }, 'pots.saveError'))
   }
 }
 
@@ -291,16 +331,17 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
         <button type="button" class="pt-tab" :class="{ 'is-on': tab === 'empty' }" @click="tab = 'empty'">{{ t('pots.filterEmpty') }} <span>{{ counts.empty }}</span></button>
       </div>
       <div class="pt-spacer"></div>
-      <div class="pt-summary">{{ t('pots.statCapacity', { n: stats.capacity }) }} · {{ t('pots.statHoused', { n: stats.housed }) }} · {{ t('pots.statEmpty', { n: stats.empty }) }}</div>
+      <input v-model="q" class="wt-search" type="search" :placeholder="t('pots.searchPlaceholder')" />
       <button type="button" class="wt-btn primary" @click="openCreate">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
         {{ t('pots.addContainer') }}
       </button>
     </div>
+    <div class="pt-summary">{{ t('pots.statCapacity', { n: stats.capacity }) }} · {{ t('pots.statHoused', { n: stats.housed }) }} · {{ t('pots.statEmpty', { n: stats.empty }) }}</div>
 
     <div v-if="loading" class="pt-msg">{{ t('common.loading') }}</div>
     <div v-else-if="error" class="pt-msg">{{ error }}</div>
-    <div v-else-if="!shown.length" class="pt-msg">{{ t('pots.noContainers') }}</div>
+    <div v-else-if="!shown.length" class="pt-msg">{{ containers.length ? t('pots.noMatch') : t('pots.noContainers') }}</div>
 
     <template v-else>
       <div class="pt-colhead">
@@ -356,14 +397,12 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
               <span class="pt-spacer"></span>
               <span class="wt-chip leaf">{{ tEnum('status', p.status) }}</span>
               <HealthBadge :status="p.health_status" />
+              <span class="pt-pl-since">{{ p.planted_at ? t('pots.since', { date: fmtDay(p.planted_at) }) : '' }}</span>
             </div>
           </div>
           <div v-else class="pt-pl-empty">{{ t('pots.emptyHint') }}</div>
 
-          <div v-if="c.notes" class="wt-notes">
-            <span class="wt-notes-label">{{ t('pots.notes') }}</span>
-            <span class="wt-notes-text">{{ c.notes }}</span>
-          </div>
+          <NotesBox :text="c.notes || ''" @save="(v) => saveNotes(c, v)" />
 
           <div class="pt-foot">
             <!-- ponytail: location + zone link are MOCK — no location/zone models yet (see docs/frontend-todo.md). -->
@@ -401,11 +440,8 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
       </div>
 
       <div class="cf-body">
-        <!-- name + id -->
-        <div class="cf-namerow">
-          <div class="cf-field cf-grow"><label>{{ t('pots.fName') }}</label><input v-model="form.name" class="cf-input" /></div>
-          <div v-if="editingId" class="cf-field cf-idcol"><label>{{ t('pots.id') }}</label><input class="cf-input cf-id" :value="editingId.slice(0, 8)" readonly /></div>
-        </div>
+        <!-- name -->
+        <div class="cf-field"><label>{{ t('pots.fName') }}</label><input v-model="form.name" class="cf-input" /></div>
 
         <hr class="cf-rule" />
 
@@ -468,10 +504,18 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
         <div class="cf-two">
           <div class="cf-field">
             <div class="cf-sec sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path :d="leaf" /></svg>{{ t('pots.secSoil') }} <span class="cf-opt">{{ t('plants.optional') }}</span></div>
-            <select v-model="form.soil_mix_id" class="cf-input cf-select">
-              <option value="">{{ t('pots.noSoil') }}</option>
-              <option v-for="s in soils" :key="s.id" :value="s.id">{{ s.name }}</option>
-            </select>
+            <div class="cf-soilrow">
+              <select v-model="form.soil_mix_id" class="cf-input cf-select">
+                <option value="">{{ t('pots.noSoil') }}</option>
+                <option v-for="s in soils" :key="s.id" :value="s.id">{{ s.name }}</option>
+              </select>
+              <button v-if="form.soil_mix_id" type="button" class="cf-soilbtn" :title="t('soil.editTitle')" @click="editSoil">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+              </button>
+              <button type="button" class="cf-soilbtn" :title="t('soil.newTitle')" @click="newSoil">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
+              </button>
+            </div>
           </div>
           <div class="cf-field">
             <div class="cf-sec sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s5.5 5.3 5.5 9.2A5.5 5.5 0 0 1 12 18a5.5 5.5 0 0 1-5.5-5.8C6.5 8.3 12 3 12 3z" /></svg>{{ t('pots.secDrainage') }}</div>
@@ -621,6 +665,10 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
       </div>
     </div>
   </div>
+
+  <!-- Soil-mix editor (launched from the container form) -->
+  <SoilMixModal v-if="showSoil" :mix="soilTarget"
+    @saved="onSoilSaved" @deleted="onSoilDeleted" @close="showSoil = false" />
 
   <!-- Remove-from-container confirmation -->
   <ConfirmDialog v-if="showRemove" icon="x"

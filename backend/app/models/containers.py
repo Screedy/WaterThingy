@@ -1,6 +1,7 @@
 import uuid
 
 from sqlalchemy import ForeignKey
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
@@ -12,7 +13,11 @@ class SoilMix(Base):
     name: Mapped[str]
     description: Mapped[str | None]
     components: Mapped[str | None]
-    drainage: Mapped[str | None] #TODO: check
+    category: Mapped[str | None]  # 'custom' | 'store_bought' | 'amended'
+    brand: Mapped[str | None]
+    product_url: Mapped[str | None]
+    composition: Mapped[list] = mapped_column(JSONB, default=list)  # [{name, percent}]
+    drainage: Mapped[str | None]  # 'low' | 'medium' | 'high' | 'very_high'
     water_retention: Mapped[str | None]
     ph_min: Mapped[float | None]
     ph_max: Mapped[float | None]

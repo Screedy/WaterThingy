@@ -17,6 +17,7 @@ const routes = [
       // ponytail: stub views point at DashboardView; swap each as its page is built.
       { path: 'plants', name: 'plants', component: () => import('@/views/PlantsView.vue'), meta: { title: 'nav.plants' } },
       { path: 'pots', name: 'pots', component: () => import('@/views/PotsView.vue'), meta: { title: 'nav.pots' } },
+      { path: 'soil', name: 'soil', component: () => import('@/views/SoilMixesView.vue'), meta: { title: 'nav.soil' } },
       { path: 'settings', name: 'settings', component: () => import('@/views/DashboardView.vue'), meta: { title: 'nav.settings' } },
     ],
   },

@@ -7,6 +7,7 @@ import { tEnum, pretty, fmtDay, fmtHarvest, today } from '@/lib/format'
 import { apiMessage } from '@/lib/errors'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HealthBadge from '@/components/HealthBadge.vue'
+import NotesBox from '@/components/NotesBox.vue'
 
 const { t } = useI18n()
 
@@ -251,6 +252,26 @@ function gotoSpecies(id) {
   showPlant.value = false
   if (selectedId.value !== id) select(id)
   window.scrollTo?.({ top: 0, behavior: 'smooth' })
+}
+
+// inline-edit notes (NotesBox) — patch just the notes field
+async function savePlantNotes(v) {
+  if (!plantDetail.value) return
+  try {
+    plantDetail.value = await api.patch(`/plants/${plantDetail.value.id}`, { notes: v || null })
+    await loadPlants()
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'plants.editError'))
+  }
+}
+async function saveSpeciesNotes(v) {
+  if (!detail.value) return
+  try {
+    detail.value = await api.patch(`/species/${detail.value.id}`, { notes: v || null })
+    await loadSpecies()
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'edit.errGeneric'))
+  }
 }
 
 function potMeta(c) {
@@ -592,7 +613,7 @@ function careRows(cp) {
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg>
         </button>
       </div>
-      <input v-model="q" class="sp-input" type="search" :placeholder="t('species.searchPlaceholder')" />
+      <input v-model="q" class="wt-search" type="search" :placeholder="t('species.searchPlaceholder')" />
       <button type="button" class="wt-btn ghost" @click="showImport = !showImport">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>
         {{ t('species.import') }}
@@ -663,13 +684,7 @@ function careRows(cp) {
           </div>
         </div>
 
-        <div v-if="detail.notes" class="wt-notes">
-          <span class="wt-notes-label">{{ t('species.notes') }}</span>
-          <span class="wt-notes-text">{{ detail.notes }}</span>
-          <button type="button" class="wt-notes-pen" :title="t('species.editNotes')" @click="openEdit">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
-          </button>
-        </div>
+        <NotesBox :text="detail.notes || ''" @save="saveSpeciesNotes" />
       </div>
     </template>
   </div>
@@ -960,13 +975,7 @@ function careRows(cp) {
           <div class="pd-fact"><span class="l">{{ t('plants.harvest') }}</span><span class="v">{{ fmtHarvest(plantDetail.expected_harvest_start, plantDetail.expected_harvest_end) }}</span></div>
         </div>
 
-        <div class="wt-notes">
-          <span class="wt-notes-label">{{ t('species.notes') }}</span>
-          <span class="wt-notes-text" :class="{ 'is-empty': !plantDetail.notes }">{{ plantDetail.notes || t('plants.noNotes') }}</span>
-          <button type="button" class="wt-notes-pen" :title="t('plants.editPlant')" @click="openPlantEdit">
-            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
-          </button>
-        </div>
+        <NotesBox :text="plantDetail.notes || ''" @save="savePlantNotes" />
 
         <div class="pd-foot">
           <button type="button" class="wt-btn ghost" @click="openPlantEdit">
@@ -1117,10 +1126,7 @@ function careRows(cp) {
               </div>
             </div>
 
-            <div class="wt-notes">
-              <span class="wt-notes-label">{{ t('species.notes') }}</span>
-              <span class="wt-notes-text imp-notes-hint">{{ t('import.notesHint') }}</span>
-            </div>
+            <NotesBox :editable="false" :placeholder="t('import.notesHint')" />
           </div>
         </div>
       </div>

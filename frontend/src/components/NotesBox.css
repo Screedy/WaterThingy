@@ -1,0 +1,42 @@
+.wt-notes {
+  position: relative; display: flex; gap: 10px; align-items: baseline;
+  padding: 12px 44px 12px 14px; border: 1px solid var(--border);
+  border-radius: var(--r-md); background: var(--accent-soft-2);
+}
+.wt-notes.is-editing { align-items: stretch; padding-right: 14px; }
+.wt-notes-label {
+  flex: 0 0 auto; font-size: 10px; font-weight: 800; letter-spacing: .7px;
+  text-transform: uppercase; color: var(--text-3); padding-top: 2px;
+}
+.wt-notes-text { flex: 1; min-width: 0; font-size: 12.5px; font-weight: 600; color: var(--text-2); line-height: 1.5; white-space: pre-wrap; }
+.wt-notes-text.is-empty { font-weight: 500; font-style: italic; color: var(--text-3); }
+
+.wt-notes-edit-area { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 9px; }
+.wt-notes-edit {
+  width: 100%; resize: vertical; min-height: 56px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--border)); border-radius: var(--r-sm);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  padding: 9px 12px; font-family: inherit; font-size: 12.5px; font-weight: 500;
+  color: var(--text); line-height: 1.5; outline: none; transition: border-color .15s, box-shadow .15s;
+}
+.wt-notes-edit:focus { border-color: var(--accent); box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--accent) 18%, transparent); }
+.wt-notes-edit::placeholder { color: var(--text-3); }
+
+.wt-notes-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.wt-notes-btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  padding: 6px 13px; border-radius: var(--r-sm); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text-2);
+  font-family: inherit; font-size: 12px; font-weight: 700; transition: filter .15s, background .15s;
+}
+.wt-notes-btn:hover { background: var(--hover); color: var(--text); }
+.wt-notes-btn.save { background: var(--accent); color: #04130d; border-color: transparent; }
+.wt-notes-btn.save:hover { filter: brightness(1.04); background: var(--accent); color: #04130d; }
+.wt-notes-pen {
+  position: absolute; top: 7px; right: 7px; width: 26px; height: 26px;
+  border: none; border-radius: 8px; background: transparent; color: var(--text-3);
+  display: grid; place-items: center; cursor: pointer;
+  transition: background .15s, color .15s, box-shadow .15s;
+}
+.wt-notes-pen:hover { background: var(--surface); color: var(--accent-700); box-shadow: var(--shadow-sm); }
+.wt-app.is-dark .wt-notes-pen:hover { color: var(--accent); }

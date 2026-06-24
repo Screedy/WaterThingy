@@ -15,6 +15,11 @@ Backend CRUD already exists (`/species`, `/containers`, `/soil-mixes`, `/plants`
   Mocked: per-row **Zone** badge + footer watering-zone link + the add-plant "Zone" field (no `watering_zone`
   model), plant location line. Omitted: create-soil-mix (`POST /soil-mixes` — do inline in the container form or a
   Soil page later).
+- [x] **Soil Mixes** (`/soil`) — `SoilMixesView`: list with expand-to-detail, filter tabs
+  (All/Custom/Store-bought/Amended/Unused), in-use/unused stats, composition bar, containers-using,
+  inline notes, and a two-step create/edit/delete modal (`SoilMixModal`). Backend gained `category`,
+  `composition` (jsonb `[{name,percent}]`), `brand`/`product_url`, and a `low|medium|high|very_high`
+  drainage scale on `soil_mix`.
 - [ ] **Species** (`/species`) — list, add custom (`POST /species`), Trefle search + import (`GET /species/search`, `POST /species/import`).
 - [ ] **Settings** (`/settings`) — server name, account; low priority.
 - [ ] Dashboard — real content (replace placeholder).

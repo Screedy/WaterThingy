@@ -101,8 +101,12 @@ CREATE TABLE soil_mix (
     id              uuid PRIMARY KEY DEFAULT uuidv7(),
     name            text NOT NULL UNIQUE,
     description     text,
-    components      text,                       -- recipe, e.g. '60% coir, 30% perlite, 10% compost'
-    drainage        text CHECK (drainage IN ('poor','moderate','free_draining','fast','unknown')),
+    components      text,                       -- legacy free-text summary (superseded by composition)
+    category        text CHECK (category IN ('custom','store_bought','amended')),
+    brand           text,                       -- product/brand name for store-bought & amended mixes
+    product_url     text,                       -- link to the product
+    composition     jsonb NOT NULL DEFAULT '[]'::jsonb,  -- [{ "name": "...", "percent": 0-100 }]
+    drainage        text CHECK (drainage IN ('low','medium','high','very_high')),
     water_retention text CHECK (water_retention IN ('low','medium','high','unknown')),
     ph_min          double precision CHECK (ph_min BETWEEN 0 AND 14),
     ph_max          double precision CHECK (ph_max BETWEEN 0 AND 14),

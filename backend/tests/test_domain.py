@@ -2,7 +2,7 @@ from tests.conftest import admin_client, viewer_client
 
 
 def test_soil_mix_create_requires_writer(make_client):
-    payload = {"name": "Test Mix", "drainage": "free_draining", "water_retention": "medium"}
+    payload = {"name": "Test Mix", "drainage": "high", "water_retention": "medium"}
 
     # unauthenticated → 401
     assert make_client().post("/api/soil-mixes", json=payload).status_code == 401
