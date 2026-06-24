@@ -30,6 +30,24 @@
     "newGarden": "New garden"
   },
   "search": { "placeholder": "Search plants, zones…" },
+  "gardens": {
+    "sub": "Create, delete, and share access to your gardens.",
+    "members": "Members",
+    "owner": "owner",
+    "add": "Add",
+    "addPlaceholder": "Add member by email…",
+    "remove": "Remove access",
+    "delete": "Delete",
+    "deleteTitle": "Delete garden?",
+    "deleteText": "“{name}” and all its containers, plants and soil mixes will be permanently removed. This can't be undone.",
+    "deleted": "Garden deleted.",
+    "deleteError": "Could not delete garden.",
+    "lastGarden": "You can't delete your only garden.",
+    "lastMember": "A garden needs at least one member.",
+    "noUser": "No user with that email.",
+    "alreadyMember": "Already a member.",
+    "memberError": "Could not update members."
+  },
   "garden": {
     "newTitle": "New garden",
     "newSub": "Set up a new growing space — add zones, containers and devices after.",
@@ -388,6 +406,7 @@
     "saved": "Settings saved.",
     "saveError": "Could not save settings.",
     "comingSoon": "Coming soon.",
+    "navGardens": "Gardens",
     "navProfile": "Profile",
     "navNotifications": "Notifications",
     "navUsers": "Users & Access",

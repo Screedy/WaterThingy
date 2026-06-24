@@ -30,6 +30,24 @@
     "newGarden": "Nová zahrada"
   },
   "search": { "placeholder": "Hledat rostliny, zóny…" },
+  "gardens": {
+    "sub": "Vytvářejte, mažte a sdílejte přístup ke svým zahradám.",
+    "members": "Členové",
+    "owner": "vlastník",
+    "add": "Přidat",
+    "addPlaceholder": "Přidat člena e-mailem…",
+    "remove": "Odebrat přístup",
+    "delete": "Smazat",
+    "deleteTitle": "Smazat zahradu?",
+    "deleteText": "„{name}“ a všechny její nádoby, rostliny a půdní směsi budou trvale odstraněny. Tuto akci nelze vrátit zpět.",
+    "deleted": "Zahrada smazána.",
+    "deleteError": "Nepodařilo se smazat zahradu.",
+    "lastGarden": "Nemůžete smazat svou jedinou zahradu.",
+    "lastMember": "Zahrada musí mít alespoň jednoho člena.",
+    "noUser": "Žádný uživatel s tímto e-mailem.",
+    "alreadyMember": "Již je členem.",
+    "memberError": "Nepodařilo se aktualizovat členy."
+  },
   "garden": {
     "newTitle": "Nová zahrada",
     "newSub": "Nastavte nový prostor pro pěstování — zóny, nádoby a zařízení přidáte poté.",
@@ -388,6 +406,7 @@
     "saved": "Nastavení uloženo.",
     "saveError": "Nepodařilo se uložit nastavení.",
     "comingSoon": "Již brzy.",
+    "navGardens": "Zahrady",
     "navProfile": "Profil",
     "navNotifications": "Oznámení",
     "navUsers": "Uživatelé a přístup",
