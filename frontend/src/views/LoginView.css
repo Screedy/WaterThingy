@@ -101,13 +101,14 @@
   position: absolute; top: 28px; right: 32px;
   display: flex; align-items: center; gap: 10px;
 }
-.login-lang {
+/* :deep — .login-lang lands on the <select> inside <SelectInput> (a child component) */
+:deep(.login-lang) {
   height: 38px; padding: 0 10px; border-radius: 10px;
   background: #fff; border: 1.5px solid #d8e3cc; color: #566557;
   font-family: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
   transition: background .15s, border-color .15s;
 }
-.login-lang:hover { border-color: #c4d4b4; color: #16231a; }
+:deep(.login-lang):hover { border-color: #c4d4b4; color: #16231a; }
 .login-theme-btn {
   flex: 0 0 auto;
   width: 38px; height: 38px; border-radius: 50%;
@@ -252,7 +253,7 @@
   background: #16211a; border-color: #233029; color: #9bad9f;
 }
 .login-root.is-dark .login-theme-btn:hover { background: #1c2a21; color: #e9f1ea; }
-.login-root.is-dark .login-lang { background: #16211a; border-color: #233029; color: #9bad9f; }
+.login-root.is-dark :deep(.login-lang) { background: #16211a; border-color: #233029; color: #9bad9f; }
 @media (max-width: 860px) {
   .login-left { display: none; }
   .login-right { background: #e9efe3; }

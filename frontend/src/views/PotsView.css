@@ -155,7 +155,7 @@
 /* soil + drainage two-up */
 .cf-two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: end; }
 .cf-soilrow { display: flex; gap: 8px; }
-.cf-soilrow .cf-input { flex: 1; min-width: 0; }
+.cf-soilrow .wt-select { flex: 1; min-width: 0; }
 .cf-soilbtn {
   width: 40px; flex: 0 0 auto; border-radius: var(--r-sm);
   border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2);

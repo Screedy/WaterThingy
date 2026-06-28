@@ -16,6 +16,15 @@ export function tEnum(group, value) {
   return g().te(key) ? g().t(key) : pretty(value)
 }
 
+// Avatar initials: single-word name -> first letter ("Admin" -> "A");
+// multi-word -> first + last word initials ("John Doe" -> "JD").
+export function initials(name) {
+  const parts = (name || '').trim().split(/\s+/).filter(Boolean)
+  if (!parts.length) return '?'
+  if (parts.length === 1) return parts[0][0].toUpperCase()
+  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase()
+}
+
 // Map a health_status to a CSS modifier class for the condition badge.
 export function healthClass(h) {
   if (h === 'excellent' || h === 'good') return 'ok'

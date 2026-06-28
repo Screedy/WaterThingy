@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
 import { apiMessage } from '@/lib/errors'
+import { initials as toInitials } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth'
 import { languages, setLocale } from '@/i18n'
 import ConfirmDialog from './ConfirmDialog.vue'
@@ -91,6 +92,102 @@ async function loadGardens() {
 }
 onMounted(loadGardens)
 
+// --- profile (self). PATCH /users/me handles display_name / email / password. ---
+const profile = ref({ display_name: '', email: '' })
+const profileSaving = ref(false)
+const initials = computed(() => toInitials(auth.user?.display_name || auth.user?.email))
+const activeGardenName = computed(() => {
+  const id = localStorage.getItem('wt-garden')
+  return gardensList.value.find((g) => g.id === id)?.name || gardensList.value[0]?.name || ''
+})
+
+if (auth.user) profile.value = { display_name: auth.user.display_name || '', email: auth.user.email || '' }
+
+async function saveProfile() {
+  profileSaving.value = true
+  try {
+    // Only send email when it actually changed — the seeded `.local` admin address
+    // fails EmailStr validation, so re-sending an unchanged value would 422.
+    const body = { display_name: profile.value.display_name }
+    if (profile.value.email !== auth.user?.email) body.email = profile.value.email
+    await api.patch('/users/me', body)
+    await auth.fetchMe()
+    toast(t('settings.saved'), { type: 'success' })
+  } catch (e) {
+    toast(apiMessage(e, { 400: 'profile.emailTaken', 422: 'profile.emailInvalid' }, 'settings.saveError'))
+  } finally {
+    profileSaving.value = false
+  }
+}
+
+const showPw = ref(false)
+const pw = ref({ new: '', confirm: '' })
+const pwSaving = ref(false)
+async function changePassword() {
+  if (pw.value.new.length < 8) return toast(t('profile.pwTooShort'))
+  if (pw.value.new !== pw.value.confirm) return toast(t('profile.pwMismatch'))
+  pwSaving.value = true
+  try {
+    await api.patch('/users/me', { password: pw.value.new })
+    showPw.value = false
+    pw.value = { new: '', confirm: '' }
+    toast(t('profile.pwChanged'), { type: 'success' })
+  } catch (e) {
+    toast(apiMessage(e, { 422: 'profile.pwTooShort' }, 'profile.pwError'))
+  } finally {
+    pwSaving.value = false
+  }
+}
+
+// --- danger zone ---
+const activeGardenId = computed(() => {
+  const id = localStorage.getItem('wt-garden')
+  return gardensList.value.find((g) => g.id === id)?.id || gardensList.value[0]?.id || ''
+})
+const dangerBusy = ref(false)
+const dangerConfirm = ref(null) // { title, text, label, run }
+
+async function runDanger() {
+  dangerBusy.value = true
+  try { await dangerConfirm.value.run() } finally { dangerBusy.value = false }
+}
+function askDeleteGarden() {
+  dangerConfirm.value = {
+    title: t('gardens.deleteTitle'),
+    text: t('danger.deleteGardenText', { name: activeGardenName.value }),
+    label: t('danger.deleteGarden'),
+    run: deleteActiveGarden,
+  }
+}
+async function deleteActiveGarden() {
+  try {
+    await api.del(`/gardens/${activeGardenId.value}`)
+    dangerConfirm.value = null
+    emit('saved') // AppLayout reloads gardens + switches to a remaining one
+    emit('close')
+    toast(t('gardens.deleted'), { type: 'success' })
+  } catch (e) {
+    toast(apiMessage(e, { 400: 'gardens.lastGarden', 403: 'edit.errNoPermission' }, 'gardens.deleteError'))
+  }
+}
+function askDeleteAccount() {
+  dangerConfirm.value = {
+    title: t('danger.deleteAccount'),
+    text: t('danger.deleteAccountText'),
+    label: t('danger.deleteAccount'),
+    run: deleteAccount,
+  }
+}
+async function deleteAccount() {
+  try {
+    await api.del('/auth/account')
+    auth.user = null
+    router.replace({ name: 'login' })
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'danger.accountError'))
+  }
+}
+
 async function addMember(g) {
   const email = (memberEmail.value[g.id] || '').trim()
   if (!email) return
@@ -163,11 +260,6 @@ async function confirmDeleteGarden() {
 
         <div class="set-body">
           <template v-if="section === 'general'">
-            <div class="set-section-h">
-              <div class="set-section-title">{{ t('settings.general') }}</div>
-              <div class="set-section-sub">{{ t('settings.generalSub') }}</div>
-            </div>
-
             <div class="wt-grid">
               <div class="set-field">
                 <label class="set-label">{{ t('settings.serverName') }}</label>
@@ -205,12 +297,59 @@ async function confirmDeleteGarden() {
             </button>
           </template>
 
-          <template v-else-if="section === 'gardens'">
-            <div class="set-section-h">
-              <div class="set-section-title">{{ t('settings.navGardens') }}</div>
-              <div class="set-section-sub">{{ t('gardens.sub') }}</div>
+          <template v-else-if="section === 'profile'">
+            <div class="pf-card">
+              <span class="pf-avatar">{{ initials }}</span>
+              <div class="pf-id">
+                <div class="pf-name">{{ auth.user?.display_name }}</div>
+                <div class="pf-meta">
+                  <span v-if="auth.user?.role" class="pf-badge">{{ t('profile.roles.' + auth.user.role) }}</span>
+                  <span v-if="activeGardenName" class="pf-garden">{{ activeGardenName }}</span>
+                </div>
+              </div>
             </div>
 
+            <div class="wt-grid">
+              <div class="set-field">
+                <label class="set-label">{{ t('profile.displayName') }}</label>
+                <input v-model="profile.display_name" class="wt-input" />
+              </div>
+              <div class="set-field">
+                <label class="set-label">{{ t('profile.email') }}</label>
+                <input v-model="profile.email" class="wt-input" type="email" />
+              </div>
+            </div>
+
+            <div class="pf-pw">
+              <svg class="pf-pw-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>
+              <div class="pf-pw-info">
+                <div class="pf-pw-title">{{ t('profile.password') }}</div>
+                <div class="pf-pw-sub">{{ t('profile.passwordSub') }}</div>
+              </div>
+              <button type="button" class="wt-btn ghost" @click="showPw = !showPw">{{ t('profile.changePassword') }}</button>
+            </div>
+
+            <div v-if="showPw" class="pf-pwform">
+              <div class="set-field">
+                <label class="set-label">{{ t('profile.newPassword') }}</label>
+                <input v-model="pw.new" class="wt-input" type="password" autocomplete="new-password" />
+              </div>
+              <div class="set-field">
+                <label class="set-label">{{ t('profile.confirmPassword') }}</label>
+                <input v-model="pw.confirm" class="wt-input" type="password" autocomplete="new-password" @keyup.enter="changePassword" />
+              </div>
+              <div class="pf-pwform-actions">
+                <button type="button" class="wt-btn ghost" @click="showPw = false">{{ t('common.cancel') }}</button>
+                <button type="button" class="wt-btn primary" :disabled="pwSaving" @click="changePassword">{{ pwSaving ? t('edit.saving') : t('common.save') }}</button>
+              </div>
+            </div>
+
+            <button type="button" class="wt-btn primary set-save" :disabled="profileSaving" @click="saveProfile">
+              {{ profileSaving ? t('edit.saving') : t('settings.save') }}
+            </button>
+          </template>
+
+          <template v-else-if="section === 'gardens'">
             <div v-if="gardensLoading" class="set-placeholder">{{ t('common.loading') }}</div>
             <div v-else class="gd-list">
               <div v-for="g in gardensList" :key="g.id" class="gd-card">
@@ -241,11 +380,47 @@ async function confirmDeleteGarden() {
             </div>
           </template>
 
+          <template v-else-if="section === 'danger'">
+            <div class="dz-list">
+              <div class="dz-card">
+                <div class="dz-info">
+                  <div class="dz-title">{{ t('danger.clearSensors') }}</div>
+                  <div class="dz-desc">{{ t('danger.clearSensorsDesc') }}</div>
+                </div>
+                <button type="button" class="dz-btn" disabled :title="t('danger.soon')">{{ t('danger.clearSensors') }}</button>
+              </div>
+
+              <div class="dz-card is-danger">
+                <div class="dz-info">
+                  <div class="dz-title">{{ t('danger.deleteGarden') }}</div>
+                  <div class="dz-desc">{{ t('danger.deleteGardenDesc', { name: activeGardenName }) }}</div>
+                </div>
+                <button type="button" class="dz-btn" :disabled="gardensList.length <= 1"
+                  :title="gardensList.length <= 1 ? t('gardens.lastGarden') : ''" @click="askDeleteGarden">{{ t('danger.deleteGarden') }}</button>
+              </div>
+
+              <div class="dz-card is-danger">
+                <div class="dz-info">
+                  <div class="dz-title">{{ t('danger.deleteAccount') }}</div>
+                  <div class="dz-desc">{{ t('danger.deleteAccountDesc') }}</div>
+                </div>
+                <button type="button" class="dz-btn" @click="askDeleteAccount">{{ t('danger.deleteAccount') }}</button>
+              </div>
+            </div>
+          </template>
+
           <div v-else class="set-placeholder">{{ t('settings.comingSoon') }}</div>
         </div>
       </div>
     </div>
   </div>
+
+  <ConfirmDialog v-if="dangerConfirm"
+    :title="dangerConfirm.title"
+    :text="dangerConfirm.text"
+    :confirm-label="dangerConfirm.label"
+    :busy="dangerBusy"
+    @confirm="runDanger" @cancel="dangerConfirm = null" />
 
   <ConfirmDialog v-if="delTarget"
     :title="t('gardens.deleteTitle')"

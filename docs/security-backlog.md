@@ -7,11 +7,19 @@ during development. Keep it updated as items are found or resolved — move thin
 **Severity:** 🔴 high · 🟠 medium · 🟡 low
 **Status:** `open` · `accepted` (known, deliberately deferred) · `done`
 
-_Last updated: 2026-06-21_
+_Last updated: 2026-06-28_
 
 ---
 
 ## Open
+
+### 🟡 Account self-delete leaves orphaned gardens
+- **Status:** `accepted` (deferred until garden sharing/ownership matures)
+- `DELETE /api/auth/account` cascades the user's `garden_member` rows, but a garden whose
+  last member was that user is left with no members — unreachable (no one can access it)
+  yet still occupying the DB. See `backend/app/auth/router.py` (`delete_account`).
+- **Fix:** on self-delete, also delete gardens the user solely owns (or reassign
+  ownership), and/or add a periodic prune of member-less gardens.
 
 ### 🟠 Unauthenticated data disclosure on `GET /api/instance`
 - **Status:** `accepted` (fine for LAN-only; revisit before exposing to the internet)
@@ -22,12 +30,15 @@ _Last updated: 2026-06-21_
   drop stats from the pre-auth page. See `backend/app/routers/instance.py`.
 
 ### 🟠 Login rate limit is per-edge, not per-client, behind Docker NAT
-- **Status:** `open`
+- **Status:** `open` (mitigated when fronted by a trusted proxy)
 - nginx `limit_req` keys on `$binary_remote_addr`, but with Docker's published port that
   resolves to the gateway IP for all external clients — so the limit throttles total
   login rate rather than per-attacker. Still defeats basic brute-force.
-- **Fix:** put a real TLS edge in front that sets `X-Forwarded-For`, enable nginx
-  `real_ip` module to recover the true client IP. See `frontend/nginx.conf`.
+- **Now:** `frontend/nginx.conf` enables `real_ip` (`set_real_ip_from 172.16.0.0/12` +
+  `X-Forwarded-For`), so behind a trusted reverse proxy the real client IP is recovered for
+  logs **and** rate limiting. Direct-to-port traffic still appears as the Docker gateway.
+- **Still to do:** firewall port 80 so only the proxy can reach it (else `X-Forwarded-For`
+  is forgeable), and narrow `set_real_ip_from` to the proxy's exact address.
 
 ### 🟠 No account lockout / backoff on repeated failures
 - **Status:** `open`

@@ -56,3 +56,18 @@ async def login(
 async def logout(user: User = Depends(current_active_user)):
     """Clear the auth cookie. JWT is stateless, so this just expires the cookie."""
     return await cookie_transport.get_logout_response()
+
+
+@router.delete("/account")
+async def delete_account(
+    user: User = Depends(current_active_user),
+    user_manager: UserManager = Depends(get_user_manager),
+):
+    """Self-delete the current account, then clear the cookie.
+
+    Every FK into app_user is ON DELETE CASCADE / SET NULL, so this also removes the
+    user's garden memberships. ponytail: gardens left with no members are orphaned (not
+    pruned) — wire a cleanup when garden sharing/ownership matures.
+    """
+    await user_manager.delete(user)
+    return await cookie_transport.get_logout_response()

@@ -9,6 +9,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HealthBadge from '@/components/HealthBadge.vue'
 import NotesBox from '@/components/NotesBox.vue'
 import SoilMixModal from '@/components/SoilMixModal.vue'
+import SelectInput from '@/components/SelectInput.vue'
 
 const { t } = useI18n()
 
@@ -505,10 +506,10 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
           <div class="cf-field">
             <div class="cf-sec sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path :d="leaf" /></svg>{{ t('pots.secSoil') }} <span class="cf-opt">{{ t('plants.optional') }}</span></div>
             <div class="cf-soilrow">
-              <select v-model="form.soil_mix_id" class="cf-input cf-select">
+              <SelectInput v-model="form.soil_mix_id" class="cf-input cf-select">
                 <option value="">{{ t('pots.noSoil') }}</option>
                 <option v-for="s in soils" :key="s.id" :value="s.id">{{ s.name }}</option>
-              </select>
+              </SelectInput>
               <button v-if="form.soil_mix_id" type="button" class="cf-soilbtn" :title="t('soil.editTitle')" @click="editSoil">
                 <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
               </button>

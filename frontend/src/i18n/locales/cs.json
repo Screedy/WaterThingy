@@ -30,8 +30,35 @@
     "newGarden": "Nová zahrada"
   },
   "search": { "placeholder": "Hledat rostliny, zóny…" },
+  "danger": {
+    "clearSensors": "Vymazat historii senzorů",
+    "clearSensorsDesc": "Smaže všechna měření senzorů. Zóny, rostliny a zařízení zůstanou zachovány.",
+    "deleteGarden": "Smazat tuto zahradu",
+    "deleteGardenDesc": "Trvale odstraní {name} — všechny zóny, nádoby, rostliny a historii senzorů.",
+    "deleteGardenText": "Trvale smazat {name} a všechna její data? Tuto akci nelze vrátit.",
+    "deleteAccount": "Smazat účet",
+    "deleteAccountDesc": "Trvale smaže váš účet a všechna data napříč všemi zahradami. Nelze vrátit zpět.",
+    "deleteAccountText": "Trvale smazat váš účet? Tuto akci nelze vrátit.",
+    "accountError": "Účet se nepodařilo smazat.",
+    "soon": "Dostupné po připojení senzorů."
+  },
+  "profile": {
+    "displayName": "Zobrazované jméno",
+    "email": "E-mailová adresa",
+    "password": "Heslo",
+    "passwordSub": "Nastavte nové heslo ke svému účtu.",
+    "changePassword": "Změnit heslo",
+    "newPassword": "Nové heslo",
+    "confirmPassword": "Potvrdit heslo",
+    "pwTooShort": "Heslo musí mít alespoň 8 znaků.",
+    "pwMismatch": "Hesla se neshodují.",
+    "pwChanged": "Heslo bylo změněno.",
+    "pwError": "Heslo se nepodařilo změnit.",
+    "emailTaken": "Tento e-mail se již používá.",
+    "emailInvalid": "Tato e-mailová adresa není platná.",
+    "roles": { "admin": "Správce", "editor": "Editor", "viewer": "Divák" }
+  },
   "gardens": {
-    "sub": "Vytvářejte, mažte a sdílejte přístup ke svým zahradám.",
     "members": "Členové",
     "owner": "vlastník",
     "add": "Přidat",
@@ -392,7 +419,6 @@
   "settings": {
     "title": "Nastavení",
     "general": "Obecné",
-    "generalSub": "Název a identita této instalace WaterThing.",
     "serverName": "Název serveru",
     "serverNameHelp": "Zobrazuje se na kartě prohlížeče a na přihlašovací obrazovce.",
     "gardenName": "Výchozí název zahrady",

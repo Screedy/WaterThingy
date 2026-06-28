@@ -30,8 +30,35 @@
     "newGarden": "New garden"
   },
   "search": { "placeholder": "Search plants, zones…" },
+  "danger": {
+    "clearSensors": "Clear all sensor history",
+    "clearSensorsDesc": "Deletes all sensor readings. Zones, plants and devices remain intact.",
+    "deleteGarden": "Delete this garden",
+    "deleteGardenDesc": "Permanently removes {name} — all zones, containers, plant instances and sensor history.",
+    "deleteGardenText": "Permanently delete {name} and all its data? This cannot be undone.",
+    "deleteAccount": "Delete account",
+    "deleteAccountDesc": "Permanently deletes your account and all data across all gardens. Cannot be undone.",
+    "deleteAccountText": "Permanently delete your account? This cannot be undone.",
+    "accountError": "Could not delete the account.",
+    "soon": "Available once sensors are connected."
+  },
+  "profile": {
+    "displayName": "Display name",
+    "email": "Email address",
+    "password": "Password",
+    "passwordSub": "Set a new password for your account.",
+    "changePassword": "Change password",
+    "newPassword": "New password",
+    "confirmPassword": "Confirm password",
+    "pwTooShort": "Password must be at least 8 characters.",
+    "pwMismatch": "Passwords don't match.",
+    "pwChanged": "Password changed.",
+    "pwError": "Could not change password.",
+    "emailTaken": "That email is already in use.",
+    "emailInvalid": "That email address isn't valid.",
+    "roles": { "admin": "Admin", "editor": "Editor", "viewer": "Viewer" }
+  },
   "gardens": {
-    "sub": "Create, delete, and share access to your gardens.",
     "members": "Members",
     "owner": "owner",
     "add": "Add",
@@ -392,7 +419,6 @@
   "settings": {
     "title": "Settings",
     "general": "General",
-    "generalSub": "Name and identity for this WaterThing installation.",
     "serverName": "Server name",
     "serverNameHelp": "Shown in the browser tab and on the login screen.",
     "gardenName": "Default garden name",

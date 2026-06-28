@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { api } from '@/lib/api'
 import { toasts, dismiss } from '@/lib/toast'
 import { fetchWeather, wmo } from '@/lib/weather'
+import { initials as toInitials } from '@/lib/format'
 import SettingsModal from './SettingsModal.vue'
 import WeatherPanel from './WeatherPanel.vue'
 import NewGardenModal from './NewGardenModal.vue'
@@ -96,9 +97,7 @@ function onGardenCreated(g) {
   selectGarden(g.id)
 }
 const dark = ref(localStorage.getItem('wt-dark') === '1')
-const initials = computed(() =>
-  (auth.user?.display_name || auth.user?.email || '?').trim().slice(0, 1).toUpperCase(),
-)
+const initials = computed(() => toInitials(auth.user?.display_name || auth.user?.email))
 
 watch(dark, (v) => localStorage.setItem('wt-dark', v ? '1' : '0'))
 

@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { api } from '@/lib/api'
 import { languages, setLocale } from '@/i18n'
+import SelectInput from '@/components/SelectInput.vue'
 
 // --- icon paths (from the WaterThing design) ---
 const I_eye = 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 100 6 3 3 0 000-6z'
@@ -112,9 +113,9 @@ async function handleSubmit() {
     <!-- Right panel -->
     <div class="login-right">
       <div class="login-top-controls">
-        <select class="login-lang" :value="locale" @change="setLocale($event.target.value)">
+        <SelectInput class="login-lang" :model-value="locale" @update:model-value="setLocale">
           <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.name }}</option>
-        </select>
+        </SelectInput>
         <button class="login-theme-btn" type="button" @click="dark = !dark"
           :title="dark ? t('login.toLight') : t('login.toDark')">
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"

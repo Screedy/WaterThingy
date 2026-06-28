@@ -1,4 +1,4 @@
-from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD
+from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, login
 
 
 def _login(client, *, password=ADMIN_PASSWORD, remember=None):
@@ -52,3 +52,19 @@ def test_logout_clears_cookie(client):
     res = client.post("/api/auth/logout")
     assert res.status_code == 204
     assert "Max-Age=0" in res.headers["set-cookie"]
+
+
+def test_delete_account_removes_user(make_client):
+    c = make_client()
+    c.post("/api/auth/register", json={
+        "email": "bye@example.com", "password": "byebye12", "display_name": "Bye",
+    })
+    login(c, "bye@example.com", "byebye12")
+    res = c.delete("/api/auth/account")
+    assert res.status_code == 204
+    assert "Max-Age=0" in res.headers["set-cookie"]   # cookie cleared
+    assert c.get("/api/users/me").status_code == 401   # session gone
+    # account truly deleted — cannot log back in
+    assert c.post("/api/auth/login", data={
+        "username": "bye@example.com", "password": "byebye12",
+    }).status_code == 400
