@@ -12,9 +12,11 @@ This is the canonical IoT pattern: the device publishes readings and subscribes 
 
 You actually have two data shapes here: relational config (plants, pots, species, schedules) and time-series (a continuous stream of moisture/light/temp readings). Postgres handles both; if the readings table grows large, add the TimescaleDB extension for efficient time-series queries without leaving Postgres. Don't reach for a separate InfluxDB unless you outgrow this. Honestly, for the first weeks, even SQLite is fine and removes a service to manage — start there if you want minimum friction.
 
-## Frontend — server-rendered templates + HTMX, plus a small charting library
+## Frontend — Vue 3 single-page app (Vite + Tailwind)
 
-(uPlot or Chart.js for the sensor history). HTMX keeps you out of a heavyweight JS build and is very easy to modify, pairing naturally with FastAPI or Django. If you want a richer single-page dashboard later, SvelteKit is the lightest pleasant option.
+The dashboard is a Vue 3 SPA built with Vite, styled with Tailwind v4, routed with `vue-router`, and using Pinia for state and `vue-i18n` for translations (English + Czech today). Auth is cookie-JWT via `fastapi-users` — an httpOnly cookie over the same origin, so there's no CORS to manage. In production an nginx container serves the built static assets and reverse-proxies `/api/` to the FastAPI backend; in dev, Vite proxies `/api` to the backend instead.
+
+This replaced the originally-sketched "server-rendered templates + HTMX" approach: once the plant/pot tracker grew interactive (multi-step modals, live volume calc, per-garden switching), a real SPA was the better fit. A small charting library (uPlot or Chart.js) is the planned addition for sensor history in a later phase.
 
 ## Firmware — this is a useful shortcut: use ESPHome
 
