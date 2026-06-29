@@ -98,10 +98,12 @@
     "roleGuard": "Musí existovat alespoň jeden správce.",
     "removeTitle": "Odebrat uživatele?",
     "removeText": "Účet {name} a veškerý jeho přístup budou trvale odstraněny.",
+    "revokeTitle": "Zrušit pozvánku?",
+    "revokeText": "Pozvánka pro {email} přestane fungovat. Novou můžete poslat později.",
     "inviteTitle": "Pozvat do WaterThing",
     "inviteSub": "Dostanou e-mail pro nastavení účtu.",
     "emailLabel": "E-mailová adresa",
-    "emailPlaceholder": "jmeno@example.com",
+    "emailPlaceholder": "jmeno{'@'}example.com",
     "roleLabel": "Role",
     "send": "Odeslat pozvánku"
   },

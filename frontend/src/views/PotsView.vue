@@ -452,7 +452,7 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path :d="I_POT" /></svg>
             {{ t('pots.secType') }}
           </div>
-          <div class="cf-seg" :title="t('pots.shape')">
+          <div class="wt-seg" :title="t('pots.shape')">
             <button type="button" :class="{ 'is-on': form.shape === 'round' }" @click="form.shape = 'round'; form.volumeManual = false">{{ t('pots.shapeRound') }}</button>
             <button type="button" :class="{ 'is-on': form.shape === 'rect' }" @click="form.shape = 'rect'; form.volumeManual = false">{{ t('pots.shapeRect') }}</button>
           </div>

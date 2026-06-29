@@ -98,10 +98,12 @@
     "roleGuard": "There must be at least one admin.",
     "removeTitle": "Remove user?",
     "removeText": "{name}'s account and all their access will be permanently removed.",
+    "revokeTitle": "Revoke invite?",
+    "revokeText": "The invite for {email} will stop working. You can send a new one later.",
     "inviteTitle": "Invite to WaterThing",
     "inviteSub": "They'll get an email to set up their account.",
     "emailLabel": "Email address",
-    "emailPlaceholder": "name@example.com",
+    "emailPlaceholder": "name{'@'}example.com",
     "roleLabel": "Role",
     "send": "Send invite"
   },

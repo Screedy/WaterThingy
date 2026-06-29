@@ -122,15 +122,7 @@
 
 /* type header row: section label left, shape selector right */
 .cf-typehead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.cf-seg { display: inline-flex; padding: 4px; gap: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-pill); }
-.cf-seg button {
-  border: none; background: none; font-family: inherit; cursor: pointer;
-  padding: 6px 16px; border-radius: var(--r-pill); font-size: 12px; font-weight: 700; color: var(--text-2);
-  transition: background .15s, color .15s;
-}
-.cf-seg button:hover { color: var(--text); }
-.cf-seg button.is-on { background: var(--accent-soft); color: var(--accent-700); }
-.wt-app.is-dark .cf-seg button.is-on { color: var(--accent); }
+/* shape selector uses the global .wt-seg segmented toggle (see assets/ui.css) */
 
 /* material chips */
 .cf-chips { display: flex; flex-wrap: wrap; gap: 8px; }

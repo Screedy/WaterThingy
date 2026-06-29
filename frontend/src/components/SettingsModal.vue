@@ -260,9 +260,12 @@ const appUsers = ref([])
 const appInvites = ref([])
 const umLoading = ref(false)
 const umRemoveTarget = ref(null)
-const inviteOpen = ref(false)
-const inviteForm = ref({ email: '', role: 'user' })
+const revokeTarget = ref(null)
+const inviteEmail = ref('')
+const inviteRole = ref('user')
 const inviteBusy = ref(false)
+// Basic shape check (server validates too) — gates the button + submit.
+const inviteEmailValid = computed(() => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(inviteEmail.value.trim()))
 
 async function loadUsersMgmt() {
   if (!isAppAdmin.value) return
@@ -295,13 +298,13 @@ async function confirmRemoveUser() {
   }
 }
 async function sendInvite() {
-  const email = inviteForm.value.email.trim()
-  if (!email) return
+  if (!inviteEmailValid.value) return
+  const email = inviteEmail.value.trim()
   inviteBusy.value = true
   try {
-    appInvites.value.unshift(await api.post('/invites', { email, role: inviteForm.value.role }))
-    inviteOpen.value = false
-    inviteForm.value = { email: '', role: 'user' }
+    appInvites.value.unshift(await api.post('/invites', { email, role: inviteRole.value }))
+    inviteEmail.value = ''
+    inviteRole.value = 'user'
     toast(t('usersMgmt.inviteSent'), { type: 'success' })
   } catch (e) {
     toast(apiMessage(e, { 409: 'usersMgmt.inviteExists', 400: 'usersMgmt.inviteError', 403: 'edit.errNoPermission' }, 'usersMgmt.inviteError'))
@@ -309,7 +312,9 @@ async function sendInvite() {
     inviteBusy.value = false
   }
 }
-async function revokeInvite(inv) {
+async function confirmRevokeInvite() {
+  const inv = revokeTarget.value
+  revokeTarget.value = null
   try {
     await api.del(`/invites/${inv.id}`)
     appInvites.value = appInvites.value.filter((x) => x.id !== inv.id)
@@ -469,9 +474,9 @@ onMounted(loadUsersMgmt)
                       <div class="ua-meta">{{ m.email }}</div>
                     </div>
                     <span v-if="m.role === 'owner'" class="ua-ownerbadge">{{ t('gardens.roleOwner') }}</span>
-                    <div v-else-if="canManageGarden(g)" class="ua-roles wt-tabs">
-                      <button type="button" class="wt-tab" :class="{ 'is-active': m.role === 'viewer' }" @click="setGardenMemberRole(g, m, 'viewer')">{{ t('gardens.roleViewer') }}</button>
-                      <button type="button" class="wt-tab" :class="{ 'is-active': m.role === 'editor' }" @click="setGardenMemberRole(g, m, 'editor')">{{ t('gardens.roleEditor') }}</button>
+                    <div v-else-if="canManageGarden(g)" class="ua-roles wt-seg">
+                      <button type="button" :class="{ 'is-on': m.role === 'viewer' }" @click="setGardenMemberRole(g, m, 'viewer')">{{ t('gardens.roleViewer') }}</button>
+                      <button type="button" :class="{ 'is-on': m.role === 'editor' }" @click="setGardenMemberRole(g, m, 'editor')">{{ t('gardens.roleEditor') }}</button>
                     </div>
                     <span v-else class="ua-rolepill">{{ t('gardens.role' + (m.role.charAt(0).toUpperCase() + m.role.slice(1))) }}</span>
                     <button v-if="canManageGarden(g) && m.role !== 'owner'" type="button" class="ua-remove" @click="gmRemoveTarget = { g, m }">{{ t('gardens.remove') }}</button>
@@ -522,12 +527,13 @@ onMounted(loadUsersMgmt)
           <template v-else-if="section === 'users'">
             <div v-if="!isAppAdmin" class="set-placeholder">{{ t('usersMgmt.adminOnly') }}</div>
             <template v-else>
-              <div class="ua-head">
-                <div class="ua-head-text">
-                  <div class="ua-title">{{ t('settings.navUsers') }}</div>
-                  <div class="ua-sub">{{ t('usersMgmt.sub') }}</div>
+              <div class="um-invite">
+                <input v-model="inviteEmail" class="wt-input um-email" type="email" :placeholder="t('usersMgmt.emailPlaceholder')" @keyup.enter="sendInvite" />
+                <div class="wt-seg um-roletabs">
+                  <button type="button" :class="{ 'is-on': inviteRole === 'user' }" @click="inviteRole = 'user'">{{ t('usersMgmt.user') }}</button>
+                  <button type="button" :class="{ 'is-on': inviteRole === 'admin' }" @click="inviteRole = 'admin'">{{ t('usersMgmt.admin') }}</button>
                 </div>
-                <button type="button" class="wt-btn ghost" @click="inviteOpen = true">
+                <button type="button" class="wt-btn primary um-invitebtn" :disabled="inviteBusy || !inviteEmailValid" @click="sendInvite">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" /></svg>
                   {{ t('usersMgmt.invite') }}
                 </button>
@@ -543,9 +549,9 @@ onMounted(loadUsersMgmt)
                       <div class="ua-name">{{ u.display_name || u.email }}<span v-if="u.id === auth.user?.id" class="ua-you">{{ t('usersMgmt.you') }}</span></div>
                       <div class="ua-meta">{{ u.email }}<template v-if="u.last_login_at"> · {{ joinedAgo(u.last_login_at) }}</template></div>
                     </div>
-                    <div v-if="u.id !== auth.user?.id" class="ua-roles wt-tabs">
-                      <button type="button" class="wt-tab" :class="{ 'is-active': u.role === 'user' }" @click="setAppRole(u, 'user')">{{ t('usersMgmt.user') }}</button>
-                      <button type="button" class="wt-tab" :class="{ 'is-active': u.role === 'admin' }" @click="setAppRole(u, 'admin')">{{ t('usersMgmt.admin') }}</button>
+                    <div v-if="u.id !== auth.user?.id" class="ua-roles wt-seg">
+                      <button type="button" :class="{ 'is-on': u.role === 'user' }" @click="setAppRole(u, 'user')">{{ t('usersMgmt.user') }}</button>
+                      <button type="button" :class="{ 'is-on': u.role === 'admin' }" @click="setAppRole(u, 'admin')">{{ t('usersMgmt.admin') }}</button>
                     </div>
                     <span v-else class="ua-rolepill">{{ t('usersMgmt.' + u.role) }}</span>
                     <button v-if="u.id !== auth.user?.id" type="button" class="ua-remove" @click="umRemoveTarget = u">{{ t('usersMgmt.remove') }}</button>
@@ -563,7 +569,7 @@ onMounted(loadUsersMgmt)
                         <div class="ua-name">{{ inv.email }}</div>
                         <div class="ua-meta">{{ t('usersMgmt.sent') }} {{ joinedAgo(inv.created_at) }} · {{ t('usersMgmt.' + inv.role) }}</div>
                       </div>
-                      <button type="button" class="ua-remove" @click="revokeInvite(inv)">{{ t('usersMgmt.revoke') }}</button>
+                      <button type="button" class="ua-remove" @click="revokeTarget = inv">{{ t('usersMgmt.revoke') }}</button>
                     </div>
                   </div>
                 </template>
@@ -602,31 +608,11 @@ onMounted(loadUsersMgmt)
     :confirm-label="t('usersMgmt.remove')"
     @confirm="confirmRemoveUser" @cancel="umRemoveTarget = null" />
 
-  <!-- App invite modal — Teleported to <body> so it isn't trapped inside the Settings
-       overlay's backdrop-filter containing block (which blanked the window). -->
-  <Teleport to="body">
-    <div v-if="inviteOpen" class="wt-modal-overlay is-confirm" @click.self="inviteOpen = false">
-      <div class="ua-invite-card">
-        <div class="ua-invite-title">{{ t('usersMgmt.inviteTitle') }}</div>
-        <div class="ua-invite-sub">{{ t('usersMgmt.inviteSub') }}</div>
-        <div class="set-field">
-          <label class="set-label">{{ t('usersMgmt.emailLabel') }}</label>
-          <input v-model="inviteForm.email" class="wt-input" type="email" :placeholder="t('usersMgmt.emailPlaceholder')" @keyup.enter="sendInvite" />
-        </div>
-        <div class="set-field">
-          <label class="set-label">{{ t('usersMgmt.roleLabel') }}</label>
-          <SelectInput v-model="inviteForm.role" class="wt-input">
-            <option value="user">{{ t('usersMgmt.user') }}</option>
-            <option value="admin">{{ t('usersMgmt.admin') }}</option>
-          </SelectInput>
-        </div>
-        <div class="ua-invite-actions">
-          <button type="button" class="wt-btn ghost" @click="inviteOpen = false">{{ t('common.cancel') }}</button>
-          <button type="button" class="wt-btn primary" :disabled="inviteBusy" @click="sendInvite">{{ inviteBusy ? t('edit.saving') : t('usersMgmt.send') }}</button>
-        </div>
-      </div>
-    </div>
-  </Teleport>
+  <ConfirmDialog v-if="revokeTarget"
+    :title="t('usersMgmt.revokeTitle')"
+    :text="t('usersMgmt.revokeText', { email: revokeTarget.email })"
+    :confirm-label="t('usersMgmt.revoke')"
+    @confirm="confirmRevokeInvite" @cancel="revokeTarget = null" />
 </template>
 
 <style scoped src="./SettingsModal.css"></style>

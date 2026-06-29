@@ -153,6 +153,17 @@
 .wt-app.is-dark .wt-tab.is-on, .wt-app.is-dark .wt-tab.is-on span,
 .wt-app.is-dark .pt-tab.is-on, .wt-app.is-dark .pt-tab.is-on span { color: var(--accent); }
 
+/* Segmented pill toggle (container shape, role pickers, …). Active = .is-on. */
+.wt-seg { display: inline-flex; padding: 4px; gap: 3px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--r-pill); }
+.wt-seg button {
+  border: none; background: none; font-family: inherit; cursor: pointer;
+  padding: 6px 16px; border-radius: var(--r-pill); font-size: 12px; font-weight: 700; color: var(--text-2);
+  transition: background .15s, color .15s;
+}
+.wt-seg button:hover { color: var(--text); }
+.wt-seg button.is-on { background: var(--accent-soft); color: var(--accent-700); }
+.wt-app.is-dark .wt-seg button.is-on { color: var(--accent); }
+
 /* two-step wizard progress bar (grouped legacy names) */
 .add-steps, .ap-steps { display: flex; gap: 8px; padding: 14px 20px 0; }
 .add-steps span, .ap-steps span { flex: 1; height: 4px; border-radius: var(--r-pill); background: var(--surface-3); transition: background .25s; }

@@ -135,10 +135,11 @@
 .gd-add .wt-btn { flex: 0 0 auto; }
 
 /* ---- Users & Access pane ---- */
-.ua-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.ua-title { font-size: 20px; font-weight: 800; letter-spacing: -.4px; }
-.ua-sub { font-size: 13px; font-weight: 500; color: var(--text-3); margin-top: 4px; }
-.ua-head .wt-btn { flex: 0 0 auto; }
+/* Inline invite row (no popup): email grows, role is a segmented toggle, then the button. */
+.um-invite { display: flex; align-items: center; gap: 8px; margin-bottom: 20px; }
+.um-email { flex: 1; min-width: 0; }
+.um-roletabs { flex: 0 0 auto; }
+.um-invitebtn { flex: 0 0 auto; }
 .ua-label { font-size: 10.5px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--text-3); margin: 18px 0 10px; }
 .ua-list { display: flex; flex-direction: column; }
 .ua-row { display: flex; align-items: center; gap: 13px; padding: 11px 0; border-top: 1px solid var(--border); }
@@ -156,13 +157,3 @@
 .ua-roles { flex: 0 0 auto; }
 .ua-remove { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--text-3); border-radius: var(--r-sm); padding: 6px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .ua-remove:hover { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
-
-.ua-invite-card {
-  width: min(420px, 100%); background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--r-lg); box-shadow: var(--shadow-lg); padding: 22px;
-  display: flex; flex-direction: column; gap: 14px;
-  animation: wt-roll .2s cubic-bezier(.2, .7, .3, 1); transform-origin: top center;
-}
-.ua-invite-title { font-size: 17px; font-weight: 800; letter-spacing: -.3px; }
-.ua-invite-sub { font-size: 13px; font-weight: 500; color: var(--text-3); margin-top: -8px; }
-.ua-invite-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
