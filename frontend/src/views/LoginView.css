@@ -220,6 +220,7 @@
 .login-spinner { animation: wt-spin .7s linear infinite; }
 @keyframes wt-spin { to { transform: rotate(360deg); } }
 /* ---- DARK MODE ---- */
+.login-root.is-dark { color-scheme: dark; } /* native dark scrollbars + controls */
 .login-root.is-dark .login-right { background: #0d1610; }
 .login-root.is-dark .login-card {
   background: #111a14;

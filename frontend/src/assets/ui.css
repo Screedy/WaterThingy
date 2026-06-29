@@ -99,6 +99,8 @@
 .wt-input:disabled, .cf-input:disabled { opacity: .6; cursor: not-allowed; }
 .edit-select, .cf-select { cursor: pointer; }
 .edit-field, .cf-field { display: flex; flex-direction: column; gap: 6px; }
+/* "optional" pill next to field/section labels — global so it's uniform everywhere */
+.cf-opt { font-size: 9.5px; font-weight: 700; color: var(--text-3); background: var(--surface-3); padding: 2px 7px; border-radius: var(--r-pill); letter-spacing: 0; text-transform: none; }
 /* standalone textarea (PlantsView) */
 .edit-textarea {
   width: 100%; resize: vertical; min-height: 84px; padding: 12px 14px;

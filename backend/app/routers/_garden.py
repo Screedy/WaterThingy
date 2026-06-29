@@ -1,0 +1,38 @@
+"""Shared garden-scoped query helpers used by the domain routers.
+
+Every domain row carries a ``garden_id``; a request may only touch rows in the active
+garden (resolved by ``current_garden_id``). These two helpers centralize the "fetch a row
+in this garden or 404" and "the referenced FK must live in this garden or 400" patterns
+that were duplicated across containers/plants/soil_mixes.
+"""
+
+from fastapi import HTTPException
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+
+def get_in_garden(db: Session, model, id_, garden, name: str, options=()):
+    """Return the row with ``id_`` in ``garden``, or raise 404 ``"{name} not found"``.
+
+    ``options`` is an optional sequence of SQLAlchemy loader options (e.g. ``selectinload``).
+    """
+    stmt = select(model).where(model.id == id_, model.garden_id == garden)
+    if options:
+        stmt = stmt.options(*options)
+    obj = db.scalars(stmt).first()
+    if obj is None:
+        raise HTTPException(status_code=404, detail=f"{name} not found")
+    return obj
+
+
+def require_fk_in_garden(db: Session, model, id_, garden, name: str) -> None:
+    """Validate a referenced FK: if ``id_`` is set it must point at a row in ``garden``.
+
+    No-ops when ``id_`` is None (the FK is optional); raises 400 otherwise. ``name`` is the
+    field name so the message reads e.g. ``"soil_mix_id does not exist in this garden"``.
+    """
+    if id_ is None:
+        return
+    obj = db.get(model, id_)
+    if obj is None or obj.garden_id != garden:
+        raise HTTPException(status_code=400, detail=f"{name} does not exist in this garden")

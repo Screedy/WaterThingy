@@ -7,6 +7,7 @@ import { api } from '@/lib/api'
 import { toasts, dismiss } from '@/lib/toast'
 import { fetchWeather, wmo } from '@/lib/weather'
 import { initials as toInitials } from '@/lib/format'
+import BrandMark from './BrandMark.vue'
 import SettingsModal from './SettingsModal.vue'
 import WeatherPanel from './WeatherPanel.vue'
 import NewGardenModal from './NewGardenModal.vue'
@@ -123,12 +124,7 @@ async function logout() {
   <div class="wt-app" :class="{ 'is-dark': dark }">
     <aside class="wt-side">
       <div class="wt-brand">
-        <span class="wt-brand-mark">
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none">
-            <path d="M12 3.2C12 3.2 6.4 9 6.4 13.4a5.6 5.6 0 0 0 11.2 0C17.6 9 12 3.2 12 3.2z" fill="rgba(255,255,255,.95)" />
-            <path d="M12 18.2c0-3 .9-5.4 3.4-7" stroke="#047857" stroke-width="1.5" stroke-linecap="round" />
-          </svg>
-        </span>
+        <span class="wt-brand-mark"><BrandMark :size="22" /></span>
         <div class="wt-pop-anchor">
           <div class="wt-brand-name">WaterThing</div>
           <button type="button" class="wt-gswitch" :class="{ 'is-open': menu === 'garden' }" @click="toggleMenu('garden')">

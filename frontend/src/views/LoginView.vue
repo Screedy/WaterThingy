@@ -6,6 +6,7 @@ import { useAuthStore } from '@/stores/auth'
 import { api } from '@/lib/api'
 import { languages, setLocale } from '@/i18n'
 import SelectInput from '@/components/SelectInput.vue'
+import BrandMark from '@/components/BrandMark.vue'
 
 // --- icon paths (from the WaterThing design) ---
 const I_eye = 'M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8zM12 9a3 3 0 100 6 3 3 0 000-6z'
@@ -73,13 +74,7 @@ async function handleSubmit() {
       </svg>
 
       <div class="login-brand">
-        <div class="login-brand-mark">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none">
-            <path d="M12 3.2C12 3.2 6.4 9 6.4 13.4a5.6 5.6 0 0011.2 0C17.6 9 12 3.2 12 3.2z" fill="rgba(255,255,255,.95)" />
-            <path d="M12 18.2c0-3 .9-5.4 3.4-7" stroke="#047857" stroke-width="1.5" stroke-linecap="round" />
-            <path d="M12 18.2c0-2.2-.6-3.9-2.3-5.2" stroke="#047857" stroke-width="1.5" stroke-linecap="round" opacity=".7" />
-          </svg>
-        </div>
+        <div class="login-brand-mark"><BrandMark :size="24" /></div>
         <div>
           <div class="login-brand-name">WaterThing</div>
           <div class="login-brand-sub">{{ info?.server_name || 'home-server-01' }} · {{ connText }}</div>

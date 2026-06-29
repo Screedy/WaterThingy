@@ -20,10 +20,14 @@ defineEmits(['update:modelValue'])
 </template>
 
 <style scoped>
-.wt-select { position: relative; display: inline-grid; }
+/* min-width:0 so the wrapper never grows to its widest <option> (e.g. a long timezone)
+   and overflow-shoves the chevron off the right edge — without it a select only behaves
+   when its container already forces min-width:0 (as .cf-soilrow does). */
+.wt-select { position: relative; display: inline-grid; min-width: 0; }
 .wt-select select {
-  width: 100%; font: inherit;
+  width: 100%; min-width: 0; font: inherit;
   appearance: none; -webkit-appearance: none;
+  text-overflow: ellipsis;
   /* clearance for the chevron — !important so a consumer's box padding (e.g. login's
      `padding: 0 10px` shorthand, higher specificity via :deep) can't reclaim it */
   padding-right: 40px !important; cursor: pointer;

@@ -7,7 +7,7 @@ during development. Keep it updated as items are found or resolved — move thin
 **Severity:** 🔴 high · 🟠 medium · 🟡 low
 **Status:** `open` · `accepted` (known, deliberately deferred) · `done`
 
-_Last updated: 2026-06-28_
+_Last updated: 2026-06-29_
 
 ---
 
@@ -75,11 +75,11 @@ _Last updated: 2026-06-28_
 - **Fix:** terminate HTTPS at nginx (or an upstream proxy) and set
   `AUTH_COOKIE_SECURE=true`.
 
-### 🟡 No HTTP security headers
-- **Status:** `open`
-- nginx serves the SPA without `Content-Security-Policy`, `X-Frame-Options`,
-  `Referrer-Policy`, or HSTS (HSTS needs TLS first).
-- **Fix:** add headers in `frontend/nginx.conf`.
+### 🟡 No HSTS header
+- **Status:** `open` (needs TLS first)
+- CSP / X-Frame-Options / X-Content-Type-Options / Referrer-Policy are now set (see Resolved),
+  but `Strict-Transport-Security` is intentionally not — it only makes sense once HTTPS terminates
+  in front. Add it together with the TLS work.
 
 ### 🟡 Tokens stored in plaintext in the DB
 - **Status:** `open`
@@ -119,6 +119,10 @@ _Last updated: 2026-06-28_
 
 ## Resolved
 
+- 🟡 **No HTTP security headers** — `frontend/nginx.conf` now sends `Content-Security-Policy`
+  (scoped to self + Google Fonts + Open-Meteo + remote images), `X-Frame-Options: DENY`,
+  `X-Content-Type-Options: nosniff`, and `Referrer-Policy` on the HTML responses. HSTS still
+  pending TLS (kept open above). `done` 2026-06-29.
 - 🔴 **`/api/users/me` 500 on `.local` emails** — `EmailStr` rejected the reserved TLD on
   output; widened `UserRead.email` to `str` (input still validated). `done` 2026-06-21.
 - 🟠 **No login rate limiting** — nginx `limit_req` on `/api/auth/login`. `done` 2026-06-21.

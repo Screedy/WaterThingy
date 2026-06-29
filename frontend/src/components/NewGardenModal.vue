@@ -3,6 +3,7 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { apiMessage } from '@/lib/errors'
+import SelectInput from './SelectInput.vue'
 
 const emit = defineEmits(['created', 'close'])
 const { t } = useI18n()
@@ -80,7 +81,7 @@ async function create() {
           </div>
           <div class="cf-field">
             <label>{{ t('garden.timezone') }} <span class="cf-opt">{{ t('plants.optional') }}</span></label>
-            <select v-model="form.timezone" class="wt-input ng-select"><option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option></select>
+            <SelectInput v-model="form.timezone" class="wt-input"><option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option></SelectInput>
           </div>
         </div>
 

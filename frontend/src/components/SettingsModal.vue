@@ -9,6 +9,8 @@ import { initials as toInitials } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth'
 import { languages, setLocale } from '@/i18n'
 import ConfirmDialog from './ConfirmDialog.vue'
+import SelectInput from './SelectInput.vue'
+import BrandMark from './BrandMark.vue'
 
 const emit = defineEmits(['close', 'saved'])
 
@@ -226,12 +228,7 @@ async function confirmDeleteGarden() {
       <!-- Left rail -->
       <aside class="set-side">
         <div class="set-brand">
-          <span class="set-brand-mark">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-              <path d="M12 3.2C12 3.2 6.4 9 6.4 13.4a5.6 5.6 0 0 0 11.2 0C17.6 9 12 3.2 12 3.2z" fill="rgba(255,255,255,.95)" />
-              <path d="M12 18.2c0-3 .9-5.4 3.4-7" stroke="#047857" stroke-width="1.5" stroke-linecap="round" />
-            </svg>
-          </span>
+          <span class="set-brand-mark"><BrandMark :size="20" /></span>
           <span class="set-brand-name">{{ t('settings.title') }}</span>
         </div>
 
@@ -273,9 +270,9 @@ async function confirmDeleteGarden() {
               </div>
               <div class="set-field">
                 <label class="set-label">{{ t('settings.timezone') }}</label>
-                <select v-model="form.timezone" class="wt-input set-select">
+                <SelectInput v-model="form.timezone" class="wt-input">
                   <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
-                </select>
+                </SelectInput>
                 <div class="set-help">{{ t('settings.timezoneHelp') }}</div>
               </div>
               <div class="set-field">
@@ -285,9 +282,9 @@ async function confirmDeleteGarden() {
               </div>
               <div class="set-field">
                 <label class="set-label">{{ t('account.language') }}</label>
-                <select v-model="form.language" class="wt-input set-select">
+                <SelectInput v-model="form.language" class="wt-input">
                   <option v-for="l in languages" :key="l.code" :value="l.code">{{ l.name }}</option>
-                </select>
+                </SelectInput>
                 <div class="set-help">{{ t('settings.languageHelp') }}</div>
               </div>
             </div>

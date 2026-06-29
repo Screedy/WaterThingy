@@ -1,22 +1,20 @@
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth.deps import current_active_user, current_garden_id, require_writer
 from app.db.session import get_db
 from app.models.containers import SoilMix
+from app.routers._garden import get_in_garden
 from app.schemas.containers import SoilMixCreate, SoilMixOut, SoilMixUpdate
 
 router = APIRouter(prefix="/soil-mixes", tags=["soil-mixes"])
 
 
 def _get_in_garden(db: Session, soil_mix_id: uuid.UUID, garden: uuid.UUID) -> SoilMix:
-    obj = db.get(SoilMix, soil_mix_id)
-    if obj is None or obj.garden_id != garden:
-        raise HTTPException(status_code=404, detail="Soil mix not found")
-    return obj
+    return get_in_garden(db, SoilMix, soil_mix_id, garden, "Soil mix")
 
 
 @router.get("", response_model=list[SoilMixOut], dependencies=[Depends(current_active_user)])

@@ -29,7 +29,6 @@
 .ng-loc { position: relative; }
 .ng-loc svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--text-3); pointer-events: none; }
 .ng-loc .wt-input { padding-left: 36px; }
-.ng-select { cursor: pointer; }
 
 .ng-spacer { flex: 1; }
 

@@ -855,12 +855,12 @@ function careRows(cp) {
               <button type="button" @click="addForm.quantity++">+</button>
             </div>
           </div>
-          <div class="edit-field" style="grid-column: 1 / -1"><label>{{ t('edit.notes') }} <span class="add-opt">{{ t('plants.optional') }}</span></label>
+          <div class="edit-field" style="grid-column: 1 / -1"><label>{{ t('edit.notes') }} <span class="cf-opt">{{ t('plants.optional') }}</span></label>
             <textarea v-model="addForm.notes" class="edit-textarea" rows="2" :placeholder="t('plants.notesPlaceholder')"></textarea>
           </div>
         </div>
 
-        <div class="edit-sec-head">{{ t('plants.container') }} <span class="add-opt">{{ t('plants.containerOpt') }}</span></div>
+        <div class="edit-sec-head">{{ t('plants.container') }} <span class="cf-opt">{{ t('plants.containerOpt') }}</span></div>
         <div class="add-pots">
           <button type="button" class="add-pot" :class="{ 'is-sel': !addForm.container_id }" @click="addForm.container_id = ''">
             <div class="add-pot-n">{{ t('plants.noContainer') }}</div>
