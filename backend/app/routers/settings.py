@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.auth.deps import current_active_user, current_garden_id, require_writer
+from app.auth.deps import current_active_user, current_garden_id, require_garden_owner
 from app.db.session import get_db
 from app.models.instance import InstanceSetting
 from app.schemas.settings import GeneralSettings, GeneralSettingsUpdate
@@ -31,8 +31,11 @@ def get_general(garden: uuid.UUID = Depends(current_garden_id), db: Session = De
     return _read_general(db, garden)
 
 
-@router.patch("/general", response_model=GeneralSettings, dependencies=[Depends(require_writer)])
-def update_general(payload: GeneralSettingsUpdate, garden: uuid.UUID = Depends(current_garden_id), db: Session = Depends(get_db)):
+@router.patch("/general", response_model=GeneralSettings)
+def update_general(payload: GeneralSettingsUpdate, garden: uuid.UUID = Depends(require_garden_owner), db: Session = Depends(get_db)):
+    # ponytail: garden owner edits garden name/tz/weather here; server_name is instance-global
+    # but stays in this one form, so an owner can change it too. Split out to require_app_admin
+    # if/when instance settings get their own admin-only screen.
     data = payload.model_dump(exclude_unset=True)
 
     if data.get("server_name"):  # instance-global

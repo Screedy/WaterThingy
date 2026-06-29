@@ -9,6 +9,12 @@ const routes = [
     meta: { public: true },
   },
   {
+    path: '/invite/:token',
+    name: 'invite',
+    component: () => import('@/views/InviteAcceptView.vue'),
+    meta: { public: true },
+  },
+  {
     // Shared shell (sidebar + top bar) for all authed pages.
     path: '/',
     component: () => import('@/components/AppLayout.vue'),

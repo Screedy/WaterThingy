@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
-from app.auth.deps import current_active_user, current_garden_id, require_writer
+from app.auth.deps import current_active_user, current_garden_id, require_garden_writer
 from app.db.session import get_db
 from app.models.containers import Container
 from app.models.plants import PlantInstance, PlantSpecies
@@ -48,9 +48,8 @@ def get_plant(plant_id: uuid.UUID, garden: uuid.UUID = Depends(current_garden_id
     return _load_detail(db, plant_id, garden)
 
 
-@router.post("", response_model=PlantDetail, status_code=status.HTTP_201_CREATED,
-             dependencies=[Depends(require_writer)])
-def create_plant(payload: PlantInstanceCreate, garden: uuid.UUID = Depends(current_garden_id), db: Session = Depends(get_db)):
+@router.post("", response_model=PlantDetail, status_code=status.HTTP_201_CREATED)
+def create_plant(payload: PlantInstanceCreate, garden: uuid.UUID = Depends(require_garden_writer), db: Session = Depends(get_db)):
     """Create a plant instance in the active garden — i.e. assign a species to a pot."""
     if db.get(PlantSpecies, payload.plant_species_id) is None:
         raise HTTPException(status_code=400, detail="plant_species_id does not exist")
@@ -62,9 +61,9 @@ def create_plant(payload: PlantInstanceCreate, garden: uuid.UUID = Depends(curre
     return _load_detail(db, obj.id, garden)
 
 
-@router.patch("/{plant_id}", response_model=PlantDetail, dependencies=[Depends(require_writer)])
+@router.patch("/{plant_id}", response_model=PlantDetail)
 def update_plant(plant_id: uuid.UUID, payload: PlantInstanceUpdate,
-                 garden: uuid.UUID = Depends(current_garden_id), db: Session = Depends(get_db)):
+                 garden: uuid.UUID = Depends(require_garden_writer), db: Session = Depends(get_db)):
     obj = _load_detail(db, plant_id, garden)
     updates = payload.model_dump(exclude_unset=True)
     if "container_id" in updates:
@@ -75,9 +74,8 @@ def update_plant(plant_id: uuid.UUID, payload: PlantInstanceUpdate,
     return _load_detail(db, obj.id, garden)
 
 
-@router.delete("/{plant_id}", status_code=status.HTTP_204_NO_CONTENT,
-               dependencies=[Depends(require_writer)])
-def delete_plant(plant_id: uuid.UUID, garden: uuid.UUID = Depends(current_garden_id), db: Session = Depends(get_db)):
+@router.delete("/{plant_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_plant(plant_id: uuid.UUID, garden: uuid.UUID = Depends(require_garden_writer), db: Session = Depends(get_db)):
     obj = _load_detail(db, plant_id, garden)
     db.delete(obj)
     db.commit()

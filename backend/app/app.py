@@ -2,20 +2,25 @@ from fastapi import FastAPI
 
 from app.auth.deps import fastapi_users
 from app.auth.router import router as auth_router
-from app.routers import containers, gardens, instance, plants, settings, soil_mixes, species
-from app.schemas.users import UserCreate, UserRead, UserUpdate
+from app.routers import (
+    containers,
+    gardens,
+    instance,
+    invites,
+    plants,
+    settings,
+    soil_mixes,
+    species,
+    users_admin,
+)
+from app.schemas.users import UserRead, UserUpdate
 
 app = FastAPI()
 
 # --- Auth (cookie-JWT) ---
-# Custom login (with "remember me") + logout. POST /api/auth/login, /logout
+# Custom login (with "remember me") + logout + self-delete. POST /api/auth/login, /logout
 app.include_router(auth_router, prefix="/api", tags=["auth"])
-# POST /api/auth/register
-app.include_router(
-    fastapi_users.get_register_router(UserRead, UserCreate),
-    prefix="/api/auth",
-    tags=["auth"],
-)
+# No public register router: registration is invite-only (see routers/invites.py accept flow).
 # POST /api/auth/forgot-password, POST /api/auth/reset-password
 app.include_router(
     fastapi_users.get_reset_password_router(), prefix="/api/auth", tags=["auth"]
@@ -39,6 +44,8 @@ app.include_router(species.router, prefix="/api")
 app.include_router(containers.router, prefix="/api")
 app.include_router(soil_mixes.router, prefix="/api")
 app.include_router(gardens.router, prefix="/api")
+app.include_router(invites.router, prefix="/api")
+app.include_router(users_admin.router, prefix="/api")
 
 
 @app.get("/api/health", tags=["Health"])

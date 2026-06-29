@@ -1,19 +1,50 @@
-from tests.conftest import admin_client, viewer_client
+from tests.conftest import (
+    SEED_GARDEN,
+    _create_user,
+    admin_client,
+    editor_client,
+    outsider_client,
+    viewer_client,
+)
 
 
-def test_soil_mix_create_requires_writer(make_client):
+def test_add_existing_user_to_garden(make_client):
+    _create_user("gardenfriend@example.com", "pw-12345678")  # has an account, no garden
+    admin = admin_client(make_client)  # owner of the seed garden
+    res = admin.post(f"/api/gardens/{SEED_GARDEN}/members",
+                     json={"email": "gardenfriend@example.com", "role": "editor"})
+    assert res.status_code == 201, res.text
+    assert res.json()["role"] == "editor"
+    # unknown email → 404 (must be invited to the app first)
+    assert admin.post(f"/api/gardens/{SEED_GARDEN}/members",
+                      json={"email": "nobody@example.com", "role": "viewer"}).status_code == 404
+    # a viewer can't manage members
+    assert viewer_client(make_client).post(f"/api/gardens/{SEED_GARDEN}/members",
+                                           json={"email": "x@example.com", "role": "viewer"}).status_code == 403
+
+
+def test_soil_mix_create_gated_by_garden_role(make_client):
     payload = {"name": "Test Mix", "drainage": "high", "water_retention": "medium"}
 
     # unauthenticated → 401
     assert make_client().post("/api/soil-mixes", json=payload).status_code == 401
 
-    # viewer → 403
+    # viewer member → 403 (read-only in this garden)
     assert viewer_client(make_client).post("/api/soil-mixes", json=payload).status_code == 403
 
-    # admin → 201
-    res = admin_client(make_client).post("/api/soil-mixes", json=payload)
+    # editor member → 201
+    assert editor_client(make_client).post("/api/soil-mixes", json=payload).status_code == 201
+
+    # owner (seeded admin) → 201
+    res = admin_client(make_client).post("/api/soil-mixes", json={**payload, "name": "Owner Mix"})
     assert res.status_code == 201
-    assert res.json()["name"] == "Test Mix"
+    assert res.json()["name"] == "Owner Mix"
+
+
+def test_viewer_can_read_but_not_write(make_client):
+    viewer = viewer_client(make_client)
+    assert viewer.get("/api/containers").status_code == 200  # reads allowed
+    assert viewer.post("/api/containers", json={"name": "x", "container_type": "pot"}).status_code == 403
 
 
 def test_container_create_resolves_single_garden(make_client):
@@ -85,9 +116,9 @@ def test_garden_scoping(make_client):
 
 
 def test_garden_permission(make_client):
-    viewer = viewer_client(make_client)  # fresh user, member of no garden
-    assert viewer.get("/api/gardens").json() == []
-    assert viewer.get("/api/containers").status_code == 403
+    outsider = outsider_client(make_client)  # authenticated, but member of no garden
+    assert outsider.get("/api/gardens").json() == []
+    assert outsider.get("/api/containers").status_code == 403
 
 
 def test_trefle_import_without_key_returns_503(make_client):

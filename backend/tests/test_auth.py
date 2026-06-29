@@ -55,10 +55,10 @@ def test_logout_clears_cookie(client):
 
 
 def test_delete_account_removes_user(make_client):
+    from tests.conftest import _create_user
+
+    _create_user("bye@example.com", "byebye12")  # registration is invite-only; seed directly
     c = make_client()
-    c.post("/api/auth/register", json={
-        "email": "bye@example.com", "password": "byebye12", "display_name": "Bye",
-    })
     login(c, "bye@example.com", "byebye12")
     res = c.delete("/api/auth/account")
     assert res.status_code == 204

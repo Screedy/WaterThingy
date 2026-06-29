@@ -30,8 +30,11 @@ CREATE TABLE app_user (
     display_name  text NOT NULL,
     email         text NOT NULL UNIQUE,        -- store lowercased; app validates format
     password_hash text NOT NULL,               -- bcrypt/argon2id hash ONLY, never plaintext
-    role          text NOT NULL DEFAULT 'viewer'
-                      CHECK (role IN ('admin','editor','viewer')),
+    -- App-level role. 'admin' is the instance owner (manages users, can manage any
+    -- garden); 'user' is everyone else. Per-garden access/permission lives on
+    -- garden_member.role (owner/editor/viewer).
+    role          text NOT NULL DEFAULT 'user'
+                      CHECK (role IN ('admin','user')),
     is_active     boolean NOT NULL DEFAULT true,
     -- Required by fastapi-users. `role` drives app RBAC; is_superuser is the
     -- library's own privileged flag, is_verified gates email confirmation.
@@ -62,12 +65,14 @@ CREATE TABLE notification_preference (
     updated_at   timestamptz NOT NULL DEFAULT now()
 );
 
--- Pending/handled invitations. The invite link carries `token`; the invited
--- person sets up their own app_user on acceptance.
+-- App-level invitations: registration is invite-only, so an invite is how a new account
+-- comes into being. The link carries `token`; the invited person sets up their own
+-- app_user on acceptance (with the app role on the invite). Garden access is granted
+-- separately, by assigning the user to a garden (see garden_member).
 CREATE TABLE invite (
     id               uuid PRIMARY KEY DEFAULT uuidv7(),
     email            text NOT NULL,             -- address being invited
-    role             text NOT NULL CHECK (role IN ('admin','editor','viewer')),
+    role             text NOT NULL CHECK (role IN ('admin','user')),  -- app role granted on accept
     token            text NOT NULL UNIQUE,      -- high-entropy random; consider storing a hash at hardening
     status           text NOT NULL DEFAULT 'pending'
                          CHECK (status IN ('pending','accepted','revoked','expired')),
@@ -151,7 +156,10 @@ CREATE TABLE garden (
 CREATE TABLE garden_member (
     garden_id  uuid NOT NULL REFERENCES garden(id)   ON DELETE CASCADE,
     user_id    uuid NOT NULL REFERENCES app_user(id) ON DELETE CASCADE,
-    role       text,                                 -- reserved for future per-garden roles
+    -- Per-garden permission: viewer = read-only, editor = read + modify garden data,
+    -- owner = editor + manage members/garden (the creator).
+    role       text NOT NULL DEFAULT 'viewer'
+                   CHECK (role IN ('owner','editor','viewer')),
     created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (garden_id, user_id)
 );

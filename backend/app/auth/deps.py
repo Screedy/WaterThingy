@@ -16,16 +16,12 @@ fastapi_users = FastAPIUsers[User, uuid.UUID](get_user_manager, [auth_backend])
 current_active_user = fastapi_users.current_user(active=True)
 current_superuser = fastapi_users.current_user(active=True, superuser=True)
 
-# Roles allowed to mutate domain data (the app's own RBAC; viewer is read-only).
-WRITER_ROLES = ("admin", "editor")
-
-
-def require_writer(user: User = Depends(current_active_user)) -> User:
-    """Require an authenticated user whose role may create/modify data."""
-    if user.role not in WRITER_ROLES:
+def require_app_admin(user: User = Depends(current_active_user)) -> User:
+    """Require an app-level administrator (manages users; can manage any garden)."""
+    if user.role != "admin":
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="This action requires the admin or editor role.",
+            detail="This action requires an app administrator.",
         )
     return user
 
@@ -62,3 +58,37 @@ def current_garden_id(
         except ValueError:
             pass
     return mine[0]
+
+
+def garden_role(db: Session, garden_id: uuid.UUID, user_id: uuid.UUID) -> str | None:
+    """The caller's per-garden role (owner/editor/viewer), or None if not a member."""
+    return db.execute(
+        text("SELECT role FROM garden_member WHERE garden_id = :g AND user_id = :u"),
+        {"g": garden_id, "u": user_id},
+    ).scalar()
+
+
+def require_garden_writer(
+    garden: uuid.UUID = Depends(current_garden_id),
+    user: User = Depends(current_active_user),
+    db: Session = Depends(get_db),
+) -> uuid.UUID:
+    """Gate a mutation on the active garden: caller must be owner or editor there.
+
+    Returns the garden id so a route can use it directly:
+    ``garden: uuid.UUID = Depends(require_garden_writer)``.
+    """
+    if garden_role(db, garden, user.id) not in ("owner", "editor"):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="This garden is read-only for you.")
+    return garden
+
+
+def require_garden_owner(
+    garden: uuid.UUID = Depends(current_garden_id),
+    user: User = Depends(current_active_user),
+    db: Session = Depends(get_db),
+) -> uuid.UUID:
+    """Gate garden administration (members, invites, delete, settings): owner — or an app admin."""
+    if user.role == "admin" or garden_role(db, garden, user.id) == "owner":
+        return garden
+    raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the garden owner can do this.")

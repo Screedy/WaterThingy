@@ -25,9 +25,12 @@ Settings) are done. Backend CRUD exists (`/species`, `/containers`, `/soil-mixes
   (All/Custom/Store-bought/Amended/Unused), in-use/unused stats, composition bar, containers-using,
   inline notes, two-step create/edit/delete modal (`SoilMixModal`). Backend has `category`,
   `composition` (jsonb `[{name,percent}]`), `brand`/`product_url`, `low|medium|high|very_high` drainage.
-- [x] **Settings** (modal) — General (server name, garden name, timezone, weather location, language),
-  Profile (display name / email / password via `PATCH /users/me`), Gardens (delete + member access),
-  Danger zone (delete garden / delete account). **Still placeholder:** Notifications, Users & Access.
+- [x] **Settings** (modal) — General; Profile (`PATCH /users/me`); **Gardens** (delete + per-garden
+  members: assign an existing user by email + Viewer/Editor toggle + remove, owner-gated); **Users
+  management** (app-admin only: list accounts, admin/user role toggle, remove, and email-invite a new
+  person to the app via `/api/invites` → accept page at `/invite/:token`); Danger zone. Two-level model:
+  app invite = a new account; garden membership = assigning an existing account to a garden.
+  **Still placeholder:** Notifications.
 - [ ] Dashboard — real content (still a ~14-line stub).
 
 ## Shared shell follow-ups

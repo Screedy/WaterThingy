@@ -34,6 +34,19 @@ class Settings(BaseSettings):
     trefle_api_key: str | None = None
     trefle_base_url: str = "https://trefle.io/api/v1"
 
+    # --- Email (SMTP) ---
+    # All optional: when smtp_host is unset, send_email() is a logged no-op, so the app
+    # runs without mail (invites to existing users still work; new-user invites just won't
+    # send a link). Keep credentials in .env, never in the DB/UI.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str = "WaterThing <no-reply@waterthingy.local>"
+    smtp_tls: bool = True  # STARTTLS; set false only for a local catcher like MailHog
+    # Base URL used to build links in emails (e.g. invite accept). No trailing slash.
+    app_base_url: str = "http://localhost"
+
     @property
     def sqlalchemy_url(self) -> str:
         if self.database_url:

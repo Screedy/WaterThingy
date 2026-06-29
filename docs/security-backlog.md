@@ -48,11 +48,13 @@ _Last updated: 2026-06-29_
   backoff in the `UserManager` (`backend/app/auth/users.py`).
 
 ### 🟠 Password reset is a dead end
-- **Status:** `open`
+- **Status:** `open` (now unblocked — SMTP exists)
 - The "Forgot password?" link is a no-op (`@click.prevent` in
-  `frontend/src/views/LoginView.vue`) and the backend reset router has no email
-  transport, so reset tokens go nowhere.
-- **Fix:** wire an email/SMTP transport and the reset flow, or hide the link until real.
+  `frontend/src/views/LoginView.vue`); the backend reset router is mounted but its
+  `on_after_forgot_password` doesn't send anything.
+- **Fix:** `app/core/email.send_email()` now exists (used by garden invites), so wire the
+  reset token into an email there + a reset page. Self-signup is closed (registration is
+  invite-only), so this is the only self-service password path.
 
 ### 🟡 Email verification not enforced
 - **Status:** `accepted`

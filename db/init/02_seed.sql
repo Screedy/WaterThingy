@@ -48,13 +48,6 @@ INSERT INTO notification_preference (id, user_id) VALUES
   ('19000000-0000-4000-8000-000000000001', '17000000-0000-4000-8000-000000000001')
 ON CONFLICT (id) DO NOTHING;
 
--- One pending invite (editor) so the frontend has invite data to render
-INSERT INTO invite (id, email, role, token, status, invited_by, expires_at) VALUES
-  ('18000000-0000-4000-8000-000000000001', 'gardener@example.com', 'editor',
-   'dev-invite-token-0001-replace-me', 'pending',
-   '17000000-0000-4000-8000-000000000001', now() + interval '7 days')
-ON CONFLICT (id) DO NOTHING;
-
 -- ----------------------------------------------------------------------------
 -- Garden + locations
 -- ----------------------------------------------------------------------------
@@ -64,10 +57,17 @@ INSERT INTO garden (id, name, description, latitude, longitude, timezone) VALUES
    50.0755, 14.4378, 'Europe/Prague')
 ON CONFLICT (id) DO NOTHING;
 
--- Grant the seeded admin access to the seeded garden.
+-- Grant the seeded admin access to the seeded garden (owner = full control).
 INSERT INTO garden_member (garden_id, user_id, role) VALUES
   ('0a000000-0000-4000-8000-000000000001', '17000000-0000-4000-8000-000000000001', 'owner')
 ON CONFLICT DO NOTHING;
+
+-- One pending app invite so the frontend has data to render / test the accept flow.
+INSERT INTO invite (id, email, role, token, status, invited_by, expires_at) VALUES
+  ('18000000-0000-4000-8000-000000000001', 'gardener@example.com', 'user',
+   'dev-invite-token-0001-replace-me', 'pending',
+   '17000000-0000-4000-8000-000000000001', now() + interval '7 days')
+ON CONFLICT (id) DO NOTHING;
 
 -- ----------------------------------------------------------------------------
 -- Soil mixes (per-garden; defined after garden so the FK resolves)

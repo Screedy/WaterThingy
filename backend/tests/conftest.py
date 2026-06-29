@@ -18,7 +18,8 @@ PG_HOST = os.environ.get("POSTGRES_HOST", "localhost")
 PG_PORT = os.environ.get("POSTGRES_PORT", "5432")
 TEST_DB = os.environ.get("TEST_POSTGRES_DB", "waterthingy_test")
 
-os.environ.setdefault("JWT_SECRET", "test-secret-not-for-prod")
+# ≥32 bytes so JWT/HS256 signing doesn't emit InsecureKeyLengthWarning in tests.
+os.environ.setdefault("JWT_SECRET", "test-secret-not-for-prod-0123456789-abcdefghij")
 os.environ.pop("TREFLE_API_KEY", None)  # keep the import-503 test deterministic
 os.environ["DATABASE_URL"] = (
     f"postgresql+psycopg://{PG_USER}:{PG_PASSWORD}@{PG_HOST}:{PG_PORT}/{TEST_DB}"
@@ -79,9 +80,10 @@ def make_client(_test_database):
         c.close()
 
 
-# Seeded admin (db/init/02_seed.sql)
+# Seeded admin + garden (db/init/02_seed.sql)
 ADMIN_EMAIL = "admin@waterthingy.local"
 ADMIN_PASSWORD = "changeme"
+SEED_GARDEN = "0a000000-0000-4000-8000-000000000001"
 
 
 def login(client, email, password):
@@ -94,12 +96,44 @@ def admin_client(make_client):
     return login(make_client(), ADMIN_EMAIL, ADMIN_PASSWORD)
 
 
+def _create_user(email, password, *, app_role="user", garden_role=None, garden_id=SEED_GARDEN):
+    """Insert a user (and optionally a garden membership) straight into the test DB.
+
+    Registration is invite-only now, so tests can't use /auth/register — they seed the
+    user directly with a properly hashed password.
+    """
+    from fastapi_users.password import PasswordHelper
+
+    pwd = PasswordHelper().hash(password)
+    with psycopg.connect(_admin_dsn(TEST_DB), autocommit=True) as conn:
+        uid = conn.execute(
+            "INSERT INTO app_user (display_name, email, password_hash, role) "
+            "VALUES (%s, %s, %s, %s) "
+            "ON CONFLICT (email) DO UPDATE SET password_hash = EXCLUDED.password_hash RETURNING id",
+            (email.split("@")[0], email, pwd, app_role),
+        ).fetchone()[0]
+        if garden_role:
+            conn.execute(
+                "INSERT INTO garden_member (garden_id, user_id, role) VALUES (%s, %s, %s) "
+                "ON CONFLICT (garden_id, user_id) DO UPDATE SET role = EXCLUDED.role",
+                (garden_id, uid, garden_role),
+            )
+    return uid
+
+
 def viewer_client(make_client):
-    """Register a fresh user (defaults to role=viewer) and log in."""
-    c = make_client()
-    email = "viewer@example.com"
-    password = "viewer-password"
-    c.post("/api/auth/register", json={
-        "email": email, "password": password, "display_name": "Viewer",
-    })
-    return login(c, email, password)
+    """A user with viewer (read-only) access to the seed garden."""
+    _create_user("viewer@example.com", "viewer-password", garden_role="viewer")
+    return login(make_client(), "viewer@example.com", "viewer-password")
+
+
+def editor_client(make_client):
+    """A user with editor (read + write) access to the seed garden."""
+    _create_user("editor@example.com", "editor-password", garden_role="editor")
+    return login(make_client(), "editor@example.com", "editor-password")
+
+
+def outsider_client(make_client):
+    """An authenticated user who is a member of no garden."""
+    _create_user("outsider@example.com", "outsider-password")
+    return login(make_client(), "outsider@example.com", "outsider-password")

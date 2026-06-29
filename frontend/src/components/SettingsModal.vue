@@ -27,6 +27,8 @@ const sections = [
   ['users', 'settings.navUsers', 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8'],
   ['danger', 'settings.navDanger', 'M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01'],
 ]
+// 'users' (app user management) is admin-only — hidden from the rail for everyone else.
+const visibleSections = computed(() => sections.filter((s) => s[0] !== 'users' || auth.user?.role === 'admin'))
 const section = ref('general')
 const sectionLabel = computed(() => sections.find((s) => s[0] === section.value)?.[1] || 'settings.general')
 
@@ -80,8 +82,9 @@ async function logout() {
 // --- gardens management ---
 const gardensList = ref([])
 const gardensLoading = ref(false)
-const memberEmail = ref({}) // garden_id -> draft email
 const delTarget = ref(null)
+const memberDraft = ref({})      // garden_id -> { email, role }
+const gmRemoveTarget = ref(null) // { g, m } pending member removal
 
 async function loadGardens() {
   gardensLoading.value = true
@@ -93,6 +96,44 @@ async function loadGardens() {
   }
 }
 onMounted(loadGardens)
+
+function canManageGarden(g) {
+  return auth.user?.role === 'admin' || g.members?.find((m) => m.user_id === auth.user?.id)?.role === 'owner'
+}
+function draftFor(id) {
+  if (!memberDraft.value[id]) memberDraft.value[id] = { email: '', role: 'viewer' }
+  return memberDraft.value[id]
+}
+async function addGardenMember(g) {
+  const d = draftFor(g.id)
+  const email = (d.email || '').trim()
+  if (!email) return
+  try {
+    g.members.push(await api.post(`/gardens/${g.id}/members`, { email, role: d.role }))
+    d.email = ''
+  } catch (e) {
+    toast(apiMessage(e, { 404: 'gardens.noAccount', 409: 'gardens.alreadyMember', 403: 'edit.errNoPermission' }, 'gardens.memberError'))
+  }
+}
+async function setGardenMemberRole(g, m, role) {
+  if (m.role === role) return
+  try {
+    await api.patch(`/gardens/${g.id}/members/${m.user_id}`, { role })
+    m.role = role
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'gardens.memberError'))
+  }
+}
+async function confirmRemoveGardenMember() {
+  const { g, m } = gmRemoveTarget.value
+  gmRemoveTarget.value = null
+  try {
+    await api.del(`/gardens/${g.id}/members/${m.user_id}`)
+    g.members = g.members.filter((x) => x.user_id !== m.user_id)
+  } catch (e) {
+    toast(apiMessage(e, { 400: 'gardens.lastMember', 403: 'edit.errNoPermission' }, 'gardens.memberError'))
+  }
+}
 
 // --- profile (self). PATCH /users/me handles display_name / email / password. ---
 const profile = ref({ display_name: '', email: '' })
@@ -190,24 +231,6 @@ async function deleteAccount() {
   }
 }
 
-async function addMember(g) {
-  const email = (memberEmail.value[g.id] || '').trim()
-  if (!email) return
-  try {
-    g.members.push(await api.post(`/gardens/${g.id}/members`, { email }))
-    memberEmail.value[g.id] = ''
-  } catch (e) {
-    toast(apiMessage(e, { 404: 'gardens.noUser', 409: 'gardens.alreadyMember', 403: 'edit.errNoPermission' }, 'gardens.memberError'))
-  }
-}
-async function removeMember(g, uid) {
-  try {
-    await api.del(`/gardens/${g.id}/members/${uid}`)
-    g.members = g.members.filter((m) => m.user_id !== uid)
-  } catch (e) {
-    toast(apiMessage(e, { 400: 'gardens.lastMember', 403: 'edit.errNoPermission' }, 'gardens.memberError'))
-  }
-}
 async function confirmDeleteGarden() {
   const g = delTarget.value
   delTarget.value = null
@@ -220,6 +243,82 @@ async function confirmDeleteGarden() {
     toast(apiMessage(e, { 400: 'gardens.lastGarden', 403: 'edit.errNoPermission' }, 'gardens.deleteError'))
   }
 }
+
+function joinedAgo(iso) {
+  if (!iso) return ''
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000)
+  const rtf = new Intl.RelativeTimeFormat(locale.value, { numeric: 'auto' })
+  if (mins < 1) return t('usersMgmt.now')
+  if (mins < 60) return rtf.format(-mins, 'minute')
+  if (mins < 1440) return rtf.format(-Math.round(mins / 60), 'hour')
+  return rtf.format(-Math.round(mins / 1440), 'day')
+}
+
+// --- users management (app-level — admin only) ---
+const isAppAdmin = computed(() => auth.user?.role === 'admin')
+const appUsers = ref([])
+const appInvites = ref([])
+const umLoading = ref(false)
+const umRemoveTarget = ref(null)
+const inviteOpen = ref(false)
+const inviteForm = ref({ email: '', role: 'user' })
+const inviteBusy = ref(false)
+
+async function loadUsersMgmt() {
+  if (!isAppAdmin.value) return
+  umLoading.value = true
+  try {
+    appUsers.value = await api.get('/admin/users')
+    appInvites.value = await api.get('/invites')
+  } catch { appUsers.value = []; appInvites.value = [] } finally {
+    umLoading.value = false
+  }
+}
+
+async function setAppRole(u, role) {
+  if (u.role === role) return
+  try {
+    await api.patch(`/admin/users/${u.id}/role`, { role })
+    u.role = role
+  } catch (e) {
+    toast(apiMessage(e, { 400: 'usersMgmt.roleGuard', 403: 'edit.errNoPermission' }, 'usersMgmt.roleError'))
+  }
+}
+async function confirmRemoveUser() {
+  const u = umRemoveTarget.value
+  umRemoveTarget.value = null
+  try {
+    await api.del(`/admin/users/${u.id}`)
+    appUsers.value = appUsers.value.filter((x) => x.id !== u.id)
+  } catch (e) {
+    toast(apiMessage(e, { 400: 'usersMgmt.roleGuard', 403: 'edit.errNoPermission' }, 'usersMgmt.roleError'))
+  }
+}
+async function sendInvite() {
+  const email = inviteForm.value.email.trim()
+  if (!email) return
+  inviteBusy.value = true
+  try {
+    appInvites.value.unshift(await api.post('/invites', { email, role: inviteForm.value.role }))
+    inviteOpen.value = false
+    inviteForm.value = { email: '', role: 'user' }
+    toast(t('usersMgmt.inviteSent'), { type: 'success' })
+  } catch (e) {
+    toast(apiMessage(e, { 409: 'usersMgmt.inviteExists', 400: 'usersMgmt.inviteError', 403: 'edit.errNoPermission' }, 'usersMgmt.inviteError'))
+  } finally {
+    inviteBusy.value = false
+  }
+}
+async function revokeInvite(inv) {
+  try {
+    await api.del(`/invites/${inv.id}`)
+    appInvites.value = appInvites.value.filter((x) => x.id !== inv.id)
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'usersMgmt.roleError'))
+  }
+}
+
+onMounted(loadUsersMgmt)
 </script>
 
 <template>
@@ -233,7 +332,7 @@ async function confirmDeleteGarden() {
         </div>
 
         <nav class="set-nav">
-          <button v-for="[key, labelKey, icon] in sections" :key="key" type="button"
+          <button v-for="[key, labelKey, icon] in visibleSections" :key="key" type="button"
             class="wt-settings-navitem" :class="{ 'is-active': section === key }" @click="section = key">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path :d="icon" /></svg>
             {{ t(labelKey) }}
@@ -362,16 +461,30 @@ async function confirmDeleteGarden() {
                   </button>
                 </div>
 
-                <div class="gd-mlabel">{{ t('gardens.members') }}</div>
-                <div class="gd-members">
-                  <span v-for="m in g.members" :key="m.user_id" class="gd-member">
-                    {{ m.display_name || m.email }}<span v-if="m.role === 'owner'" class="gd-owner">{{ t('gardens.owner') }}</span>
-                    <button v-if="g.members.length > 1 && m.role !== 'owner'" type="button" class="gd-mx" :title="t('gardens.remove')" @click="removeMember(g, m.user_id)">×</button>
-                  </span>
+                <div class="ua-list gd-members">
+                  <div v-for="m in g.members" :key="m.user_id" class="ua-row">
+                    <span class="ua-avatar">{{ toInitials(m.display_name || m.email) }}</span>
+                    <div class="ua-id">
+                      <div class="ua-name">{{ m.display_name || m.email }}<span v-if="m.user_id === auth.user?.id" class="ua-you">{{ t('usersMgmt.you') }}</span></div>
+                      <div class="ua-meta">{{ m.email }}</div>
+                    </div>
+                    <span v-if="m.role === 'owner'" class="ua-ownerbadge">{{ t('gardens.roleOwner') }}</span>
+                    <div v-else-if="canManageGarden(g)" class="ua-roles wt-tabs">
+                      <button type="button" class="wt-tab" :class="{ 'is-active': m.role === 'viewer' }" @click="setGardenMemberRole(g, m, 'viewer')">{{ t('gardens.roleViewer') }}</button>
+                      <button type="button" class="wt-tab" :class="{ 'is-active': m.role === 'editor' }" @click="setGardenMemberRole(g, m, 'editor')">{{ t('gardens.roleEditor') }}</button>
+                    </div>
+                    <span v-else class="ua-rolepill">{{ t('gardens.role' + (m.role.charAt(0).toUpperCase() + m.role.slice(1))) }}</span>
+                    <button v-if="canManageGarden(g) && m.role !== 'owner'" type="button" class="ua-remove" @click="gmRemoveTarget = { g, m }">{{ t('gardens.remove') }}</button>
+                  </div>
                 </div>
-                <div class="gd-add">
-                  <input v-model="memberEmail[g.id]" class="wt-input" type="email" :placeholder="t('gardens.addPlaceholder')" @keyup.enter="addMember(g)" />
-                  <button type="button" class="wt-btn ghost" @click="addMember(g)">{{ t('gardens.add') }}</button>
+
+                <div v-if="canManageGarden(g)" class="gd-add">
+                  <input v-model="draftFor(g.id).email" class="wt-input" type="email" :placeholder="t('gardens.addPlaceholder')" @keyup.enter="addGardenMember(g)" />
+                  <SelectInput v-model="draftFor(g.id).role" class="wt-input gd-add-role">
+                    <option value="viewer">{{ t('gardens.roleViewer') }}</option>
+                    <option value="editor">{{ t('gardens.roleEditor') }}</option>
+                  </SelectInput>
+                  <button type="button" class="wt-btn ghost" @click="addGardenMember(g)">{{ t('gardens.add') }}</button>
                 </div>
               </div>
             </div>
@@ -406,6 +519,58 @@ async function confirmDeleteGarden() {
             </div>
           </template>
 
+          <template v-else-if="section === 'users'">
+            <div v-if="!isAppAdmin" class="set-placeholder">{{ t('usersMgmt.adminOnly') }}</div>
+            <template v-else>
+              <div class="ua-head">
+                <div class="ua-head-text">
+                  <div class="ua-title">{{ t('settings.navUsers') }}</div>
+                  <div class="ua-sub">{{ t('usersMgmt.sub') }}</div>
+                </div>
+                <button type="button" class="wt-btn ghost" @click="inviteOpen = true">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" /></svg>
+                  {{ t('usersMgmt.invite') }}
+                </button>
+              </div>
+
+              <div v-if="umLoading" class="set-placeholder">{{ t('common.loading') }}</div>
+              <template v-else>
+                <div class="ua-label">{{ t('usersMgmt.accounts') }} · {{ appUsers.length }}</div>
+                <div class="ua-list">
+                  <div v-for="u in appUsers" :key="u.id" class="ua-row">
+                    <span class="ua-avatar">{{ toInitials(u.display_name || u.email) }}</span>
+                    <div class="ua-id">
+                      <div class="ua-name">{{ u.display_name || u.email }}<span v-if="u.id === auth.user?.id" class="ua-you">{{ t('usersMgmt.you') }}</span></div>
+                      <div class="ua-meta">{{ u.email }}<template v-if="u.last_login_at"> · {{ joinedAgo(u.last_login_at) }}</template></div>
+                    </div>
+                    <div v-if="u.id !== auth.user?.id" class="ua-roles wt-tabs">
+                      <button type="button" class="wt-tab" :class="{ 'is-active': u.role === 'user' }" @click="setAppRole(u, 'user')">{{ t('usersMgmt.user') }}</button>
+                      <button type="button" class="wt-tab" :class="{ 'is-active': u.role === 'admin' }" @click="setAppRole(u, 'admin')">{{ t('usersMgmt.admin') }}</button>
+                    </div>
+                    <span v-else class="ua-rolepill">{{ t('usersMgmt.' + u.role) }}</span>
+                    <button v-if="u.id !== auth.user?.id" type="button" class="ua-remove" @click="umRemoveTarget = u">{{ t('usersMgmt.remove') }}</button>
+                  </div>
+                </div>
+
+                <template v-if="appInvites.length">
+                  <div class="ua-label">{{ t('usersMgmt.pending') }} · {{ appInvites.length }}</div>
+                  <div class="ua-list">
+                    <div v-for="inv in appInvites" :key="inv.id" class="ua-row">
+                      <span class="ua-avatar ua-avatar-pending">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4zM4 7l8 6 8-6" /></svg>
+                      </span>
+                      <div class="ua-id">
+                        <div class="ua-name">{{ inv.email }}</div>
+                        <div class="ua-meta">{{ t('usersMgmt.sent') }} {{ joinedAgo(inv.created_at) }} · {{ t('usersMgmt.' + inv.role) }}</div>
+                      </div>
+                      <button type="button" class="ua-remove" @click="revokeInvite(inv)">{{ t('usersMgmt.revoke') }}</button>
+                    </div>
+                  </div>
+                </template>
+              </template>
+            </template>
+          </template>
+
           <div v-else class="set-placeholder">{{ t('settings.comingSoon') }}</div>
         </div>
       </div>
@@ -424,6 +589,44 @@ async function confirmDeleteGarden() {
     :text="t('gardens.deleteText', { name: delTarget.name })"
     :confirm-label="t('gardens.delete')"
     @confirm="confirmDeleteGarden" @cancel="delTarget = null" />
+
+  <ConfirmDialog v-if="gmRemoveTarget"
+    :title="t('gardens.removeTitle')"
+    :text="t('gardens.removeText', { name: gmRemoveTarget.m.display_name || gmRemoveTarget.m.email })"
+    :confirm-label="t('gardens.remove')"
+    @confirm="confirmRemoveGardenMember" @cancel="gmRemoveTarget = null" />
+
+  <ConfirmDialog v-if="umRemoveTarget"
+    :title="t('usersMgmt.removeTitle')"
+    :text="t('usersMgmt.removeText', { name: umRemoveTarget.display_name || umRemoveTarget.email })"
+    :confirm-label="t('usersMgmt.remove')"
+    @confirm="confirmRemoveUser" @cancel="umRemoveTarget = null" />
+
+  <!-- App invite modal — Teleported to <body> so it isn't trapped inside the Settings
+       overlay's backdrop-filter containing block (which blanked the window). -->
+  <Teleport to="body">
+    <div v-if="inviteOpen" class="wt-modal-overlay is-confirm" @click.self="inviteOpen = false">
+      <div class="ua-invite-card">
+        <div class="ua-invite-title">{{ t('usersMgmt.inviteTitle') }}</div>
+        <div class="ua-invite-sub">{{ t('usersMgmt.inviteSub') }}</div>
+        <div class="set-field">
+          <label class="set-label">{{ t('usersMgmt.emailLabel') }}</label>
+          <input v-model="inviteForm.email" class="wt-input" type="email" :placeholder="t('usersMgmt.emailPlaceholder')" @keyup.enter="sendInvite" />
+        </div>
+        <div class="set-field">
+          <label class="set-label">{{ t('usersMgmt.roleLabel') }}</label>
+          <SelectInput v-model="inviteForm.role" class="wt-input">
+            <option value="user">{{ t('usersMgmt.user') }}</option>
+            <option value="admin">{{ t('usersMgmt.admin') }}</option>
+          </SelectInput>
+        </div>
+        <div class="ua-invite-actions">
+          <button type="button" class="wt-btn ghost" @click="inviteOpen = false">{{ t('common.cancel') }}</button>
+          <button type="button" class="wt-btn primary" :disabled="inviteBusy" @click="sendInvite">{{ inviteBusy ? t('edit.saving') : t('usersMgmt.send') }}</button>
+        </div>
+      </div>
+    </div>
+  </Teleport>
 </template>
 
 <style scoped src="./SettingsModal.css"></style>

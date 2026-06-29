@@ -4,7 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.auth.deps import current_active_user, require_writer
+# Species is a shared, cross-garden catalog (not garden-scoped), so its mutations are gated
+# on any authenticated user rather than a per-garden role — contributing/importing a species
+# doesn't touch any garden's data.
+from app.auth.deps import current_active_user
 from app.db.session import get_db
 from app.integrations import trefle
 from app.integrations.trefle import TrefleError, TrefleNotConfigured
@@ -57,7 +60,7 @@ def _create_species(db: Session, payload: SpeciesCreate) -> PlantSpecies:
 
 
 # --- Literal paths first (before /{species_id}) ---
-@router.get("/search", response_model=list[TreflePlant], dependencies=[Depends(require_writer)])
+@router.get("/search", response_model=list[TreflePlant], dependencies=[Depends(current_active_user)])
 def search_trefle(q: str):
     try:
         return trefle.search(q)
@@ -73,7 +76,7 @@ def list_tags(db: Session = Depends(get_db)):
 
 
 @router.post("/tags", response_model=TagOut, status_code=status.HTTP_201_CREATED,
-             dependencies=[Depends(require_writer)])
+             dependencies=[Depends(current_active_user)])
 def create_tag(payload: TagCreate, db: Session = Depends(get_db)):
     tag = PlantTag(name=payload.name, tag_group=payload.tag_group, color=payload.color)
     db.add(tag)
@@ -82,7 +85,7 @@ def create_tag(payload: TagCreate, db: Session = Depends(get_db)):
     return tag
 
 
-@router.get("/preview", response_model=SpeciesCreate, dependencies=[Depends(require_writer)])
+@router.get("/preview", response_model=SpeciesCreate, dependencies=[Depends(current_active_user)])
 def preview_species(trefle_id: int):
     """Fetch + map a Trefle plant for previewing, without writing to the DB."""
     try:
@@ -94,7 +97,7 @@ def preview_species(trefle_id: int):
 
 
 @router.post("/import", response_model=SpeciesDetail, status_code=status.HTTP_201_CREATED,
-             dependencies=[Depends(require_writer)])
+             dependencies=[Depends(current_active_user)])
 def import_species(payload: TrefleImportRequest, db: Session = Depends(get_db)):
     existing = db.scalar(
         select(PlantSpecies.id).where(PlantSpecies.trefle_id == payload.trefle_id)
@@ -116,7 +119,7 @@ def list_species(db: Session = Depends(get_db)):
 
 
 @router.post("", response_model=SpeciesDetail, status_code=status.HTTP_201_CREATED,
-             dependencies=[Depends(require_writer)])
+             dependencies=[Depends(current_active_user)])
 def create_species(payload: SpeciesCreate, db: Session = Depends(get_db)):
     return _create_species(db, payload)
 
@@ -126,7 +129,7 @@ def get_species(species_id: uuid.UUID, db: Session = Depends(get_db)):
     return _load_detail(db, species_id)
 
 
-@router.patch("/{species_id}", response_model=SpeciesDetail, dependencies=[Depends(require_writer)])
+@router.patch("/{species_id}", response_model=SpeciesDetail, dependencies=[Depends(current_active_user)])
 def update_species(species_id: uuid.UUID, payload: SpeciesUpdate, db: Session = Depends(get_db)):
     species = db.get(PlantSpecies, species_id)
     if species is None:
@@ -159,7 +162,7 @@ def update_species(species_id: uuid.UUID, payload: SpeciesUpdate, db: Session = 
 
 
 @router.delete("/{species_id}", status_code=status.HTTP_204_NO_CONTENT,
-               dependencies=[Depends(require_writer)])
+               dependencies=[Depends(current_active_user)])
 def delete_species(species_id: uuid.UUID, db: Session = Depends(get_db)):
     species = db.get(PlantSpecies, species_id)
     if species is None:
