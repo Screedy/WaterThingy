@@ -1,0 +1,36 @@
+# Dev-only email catcher. Opt-in overlay — the main docker-compose.yml is untouched.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.mailhog.yml up -d --build
+#
+# All outgoing mail is caught locally (nothing leaves your machine); read it at
+# http://localhost:8025. This overrides the backend's SMTP_* to point at the catcher, so
+# your real .env SMTP credentials are ignored while this overlay is active.
+#
+# Back to normal (real SMTP from .env): just `docker compose up -d` without the extra -f.
+#
+# Note: switching overlays recreates the backend container (new IP), and nginx caches the
+# backend address at startup — if you get a 502 right after, run `docker compose restart
+# frontend` once.
+
+services:
+  mailhog:
+    # Using Mailpit, not MailHog: the mailhog/mailhog image is unmaintained upstream (no
+    # updates in years), and "lando/mailhog" isn't a standalone Docker image — it's a Lando
+    # dev-tool plugin that itself just wraps the same old MailHog image. Mailpit is the
+    # actively maintained drop-in (same SMTP :1025 + web UI :8025 defaults) — even MailHog's
+    # own Lando plugin recommends switching to it: https://github.com/lando/mailhog/issues/31
+    image: axllent/mailpit:latest
+    container_name: waterthingy-mailhog
+    restart: unless-stopped
+    ports:
+      - "8025:8025"   # web inbox UI (SMTP :1025 stays on the internal compose network)
+
+  backend:
+    environment:
+      SMTP_HOST: mailhog
+      SMTP_PORT: 1025
+      SMTP_TLS: "false"
+      SMTP_USER: ""
+      SMTP_PASSWORD: ""
+      SMTP_FROM: WaterThing <dev@waterthingy.local>
+      APP_BASE_URL: http://localhost

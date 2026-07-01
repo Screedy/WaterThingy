@@ -27,6 +27,7 @@ class GardenOut(BaseModel):
     garden_type: str | None = None
     timezone: str | None = None
     weather_location: str | None = None
+    my_role: str = "viewer"  # the caller's own per-garden role — drives frontend write-gating
 
 
 class MemberOut(BaseModel):
@@ -66,7 +67,7 @@ def _require_owner(db: Session, garden_id: uuid.UUID, user: User) -> None:
 def list_gardens(user: User = Depends(current_active_user), db: Session = Depends(get_db)):
     rows = db.execute(
         text(
-            "SELECT g.id, g.name, g.garden_type, g.timezone, g.weather_location "
+            "SELECT g.id, g.name, g.garden_type, g.timezone, g.weather_location, m.role AS my_role "
             "FROM garden g JOIN garden_member m ON m.garden_id = g.id "
             "WHERE m.user_id = :uid ORDER BY g.created_at"
         ),
@@ -97,7 +98,7 @@ def create_garden(payload: GardenCreate, user: User = Depends(current_active_use
         {"gid": row["id"], "uid": user.id},
     )
     db.commit()
-    return GardenOut(**row)
+    return GardenOut(**row, my_role="owner")
 
 
 @router.delete("/{garden_id}", status_code=status.HTTP_204_NO_CONTENT)

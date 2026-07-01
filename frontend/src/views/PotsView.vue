@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
@@ -10,8 +11,10 @@ import HealthBadge from '@/components/HealthBadge.vue'
 import NotesBox from '@/components/NotesBox.vue'
 import SoilMixModal from '@/components/SoilMixModal.vue'
 import SelectInput from '@/components/SelectInput.vue'
+import { useGardenStore } from '@/stores/garden'
 
 const { t } = useI18n()
+const { canWrite } = storeToRefs(useGardenStore())
 
 const containers = ref([])
 const plants = ref([])
@@ -333,7 +336,7 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
       </div>
       <div class="pt-spacer"></div>
       <input v-model="q" class="wt-search" type="search" :placeholder="t('pots.searchPlaceholder')" />
-      <button type="button" class="wt-btn primary" @click="openCreate">
+      <button v-if="canWrite" type="button" class="wt-btn primary" @click="openCreate">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
         {{ t('pots.addContainer') }}
       </button>
@@ -403,7 +406,7 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
           </div>
           <div v-else class="pt-pl-empty">{{ t('pots.emptyHint') }}</div>
 
-          <NotesBox :text="c.notes || ''" @save="(v) => saveNotes(c, v)" />
+          <NotesBox :text="c.notes || ''" :editable="canWrite" @save="(v) => saveNotes(c, v)" />
 
           <div class="pt-foot">
             <!-- ponytail: location + zone link are MOCK — no location/zone models yet (see docs/frontend-todo.md). -->
@@ -412,14 +415,16 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
               {{ t('pots.wateringZone') }} →
             </span>
             <span class="pt-spacer"></span>
-            <button type="button" class="wt-btn ghost" @click="openAddPlant(c)">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
-              {{ t('pots.managePlants') }}
-            </button>
-            <button type="button" class="wt-btn ghost" @click="openEdit(c)">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
-              {{ t('pots.editContainer') }}
-            </button>
+            <template v-if="canWrite">
+              <button type="button" class="wt-btn ghost" @click="openAddPlant(c)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+                {{ t('pots.managePlants') }}
+              </button>
+              <button type="button" class="wt-btn ghost" @click="openEdit(c)">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+                {{ t('pots.editContainer') }}
+              </button>
+            </template>
           </div>
         </div>
       </div>

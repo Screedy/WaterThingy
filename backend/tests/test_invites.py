@@ -2,10 +2,29 @@ from tests.conftest import admin_client, login, viewer_client
 
 
 def _capture_emails(monkeypatch):
+    """Stub send_or_raise to succeed silently and record recipients (no real SMTP)."""
     sent = []
-    monkeypatch.setattr("app.routers.invites.send_email",
-                        lambda to, subject, body_text, body_html=None: sent.append((to, subject)) or True)
+    monkeypatch.setattr("app.routers.invites.send_or_raise",
+                        lambda to, subject, body_text, body_html=None: sent.append((to, subject)))
     return sent
+
+
+def _fail_emails(monkeypatch):
+    """Stub send_or_raise to fail like a real SMTP rejection."""
+    from app.core.email import EmailError
+
+    def boom(*a, **k):
+        raise EmailError("SMTPRecipientsRefused: nope")
+    monkeypatch.setattr("app.routers.invites.send_or_raise", boom)
+
+
+def test_invite_email_failure_creates_nothing(make_client, monkeypatch):
+    _fail_emails(monkeypatch)
+    admin = admin_client(make_client)
+    res = admin.post("/api/invites", json={"email": "nomail@example.com", "role": "user"})
+    assert res.status_code == 502, res.text
+    # no dangling pending invite was created
+    assert all(i["email"] != "nomail@example.com" for i in admin.get("/api/invites").json())
 
 
 def test_create_invite_emails_new_address(make_client, monkeypatch):

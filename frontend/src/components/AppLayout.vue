@@ -1,8 +1,10 @@
 <script setup>
 import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
+import { storeToRefs } from 'pinia'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
+import { useGardenStore } from '@/stores/garden'
 import { api } from '@/lib/api'
 import { toasts, dismiss } from '@/lib/toast'
 import { fetchWeather, wmo } from '@/lib/weather'
@@ -16,25 +18,20 @@ import { toast } from '@/lib/toast'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
+const gardenStore = useGardenStore()
 const { t } = useI18n()
 
-// --- gardens (switcher). ponytail: switching changes the active garden's header + weather;
-// per-garden scoping of containers/plants is a separate phase. ---
-const gardens = ref([])
-const activeId = ref(localStorage.getItem('wt-garden') || '')
-const activeGarden = computed(() => gardens.value.find((g) => g.id === activeId.value) || gardens.value[0] || null)
+// --- gardens (switcher) — state lives in stores/garden.js, shared with the domain views
+// (Plants/Pots/Soil), which read `canWrite` to gate their add/edit buttons for viewers. ---
+const { gardens, activeGarden } = storeToRefs(gardenStore)
 const garden = computed(() => activeGarden.value?.name || 'WaterThing')
 
 async function loadGardens() {
-  try {
-    gardens.value = await api.get('/gardens')
-    if (!activeGarden.value && gardens.value[0]) activeId.value = gardens.value[0].id
-  } catch { /* no gardens → weather chip stays hidden */ }
+  await gardenStore.load()
   loadWeather()
 }
 function selectGarden(id) {
-  activeId.value = id
-  localStorage.setItem('wt-garden', id)
+  gardenStore.select(id)
   menu.value = null
   loadWeather(true)
 }

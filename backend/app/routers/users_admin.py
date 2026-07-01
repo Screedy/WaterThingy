@@ -13,10 +13,28 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.auth.deps import require_app_admin
+from app.core.email import smtp_test
 from app.db.session import get_db
 from app.models.user import User
 
-router = APIRouter(prefix="/admin/users", tags=["users-admin"])
+router = APIRouter(prefix="/admin", tags=["users-admin"])
+
+
+class SmtpTest(BaseModel):
+    email: str | None = None  # defaults to the requesting admin's own address
+
+
+class SmtpTestResult(BaseModel):
+    ok: bool
+    detail: str
+
+
+@router.post("/smtp-test", response_model=SmtpTestResult)
+def test_smtp(payload: SmtpTest, user: User = Depends(require_app_admin)):
+    """Send a test email (to the given address, or the admin's own) and report the result —
+    including the real SMTP error, so misconfiguration is diagnosable from the UI."""
+    ok, detail = smtp_test((payload.email or user.email).strip())
+    return SmtpTestResult(ok=ok, detail=detail)
 
 
 class AppUserOut(BaseModel):
@@ -35,7 +53,7 @@ def _admin_count(db: Session) -> int:
     return db.execute(text("SELECT count(*) FROM app_user WHERE role = 'admin'")).scalar()
 
 
-@router.get("", response_model=list[AppUserOut])
+@router.get("/users", response_model=list[AppUserOut])
 def list_users(user: User = Depends(require_app_admin), db: Session = Depends(get_db)):
     rows = db.execute(
         text("SELECT id, email, display_name, role, last_login_at FROM app_user ORDER BY created_at")
@@ -43,7 +61,7 @@ def list_users(user: User = Depends(require_app_admin), db: Session = Depends(ge
     return [AppUserOut(**r) for r in rows]
 
 
-@router.patch("/{user_id}/role", response_model=AppUserOut)
+@router.patch("/users/{user_id}/role", response_model=AppUserOut)
 def set_role(user_id: uuid.UUID, payload: RoleUpdate,
              user: User = Depends(require_app_admin), db: Session = Depends(get_db)):
     if payload.role not in ("admin", "user"):
@@ -66,7 +84,7 @@ def set_role(user_id: uuid.UUID, payload: RoleUpdate,
     return AppUserOut(**row)
 
 
-@router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/users/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_user(user_id: uuid.UUID, user: User = Depends(require_app_admin), db: Session = Depends(get_db)):
     if user_id == user.id:
         raise HTTPException(status_code=400, detail="Use Danger zone to delete your own account.")

@@ -1,5 +1,6 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { storeToRefs } from 'pinia'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
@@ -7,8 +8,10 @@ import { tEnum } from '@/lib/format'
 import { apiMessage } from '@/lib/errors'
 import NotesBox from '@/components/NotesBox.vue'
 import SoilMixModal from '@/components/SoilMixModal.vue'
+import { useGardenStore } from '@/stores/garden'
 
 const { t } = useI18n()
+const { canWrite } = storeToRefs(useGardenStore())
 const COLORS = ['var(--accent)', '#5b9bd5', '#e0a458', '#9b7fd4', '#5fb89a', '#d57f9b']
 
 const mixes = ref([])
@@ -101,7 +104,7 @@ const I_POT = 'M6 8h12l-1 9a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 17L6 8zM5 8l1-3h12l1 3
       </div>
       <div class="sx-spacer"></div>
       <input v-model="q" class="wt-search" type="search" :placeholder="t('soil.searchPlaceholder')" />
-      <button type="button" class="wt-btn primary" @click="openCreate">
+      <button v-if="canWrite" type="button" class="wt-btn primary" @click="openCreate">
         <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
         {{ t('soil.addMix') }}
       </button>
@@ -169,9 +172,9 @@ const I_POT = 'M6 8h12l-1 9a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 17L6 8zM5 8l1-3h12l1 3
           </div>
           <div v-else class="sx-useempty">{{ t('soil.notUsed') }}</div>
 
-          <NotesBox :text="m.notes || ''" @save="(v) => saveNotes(m, v)" />
+          <NotesBox :text="m.notes || ''" :editable="canWrite" @save="(v) => saveNotes(m, v)" />
 
-          <div class="sx-foot">
+          <div v-if="canWrite" class="sx-foot">
             <button type="button" class="wt-btn ghost" @click="openEdit(m)">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
               {{ t('soil.editMix') }}

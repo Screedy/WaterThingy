@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import require_app_admin
 from app.core.config import settings
-from app.core.email import send_email
+from app.core.email import EmailError, send_or_raise
 from app.db.session import get_db
 from app.models.user import User
 
@@ -67,6 +67,21 @@ def create_invite(payload: InviteCreate, user: User = Depends(require_app_admin)
 
     token = secrets.token_urlsafe(32)
     expires = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=INVITE_TTL_DAYS)
+
+    # Send the email FIRST — an invite the recipient never gets is useless, so if mail can't
+    # go out we don't create a dangling pending invite; the admin sees the real SMTP error.
+    link = f"{settings.app_base_url}/invite/{token}"
+    try:
+        send_or_raise(
+            email,
+            "You've been invited to WaterThing",
+            f"{user.display_name} invited you to WaterThing.\n\n"
+            f"Accept your invite and set up your account:\n{link}\n\n"
+            f"This link expires in {INVITE_TTL_DAYS} days.",
+        )
+    except EmailError as exc:
+        raise HTTPException(status_code=502, detail=f"Couldn't email the invite — {exc}")
+
     row = db.execute(
         text(
             "INSERT INTO invite (email, role, token, status, invited_by, expires_at) "
@@ -76,15 +91,6 @@ def create_invite(payload: InviteCreate, user: User = Depends(require_app_admin)
         {"e": email, "r": payload.role, "t": token, "by": user.id, "exp": expires},
     ).mappings().first()
     db.commit()
-
-    link = f"{settings.app_base_url}/invite/{token}"
-    send_email(
-        email,
-        "You've been invited to WaterThing",
-        f"{user.display_name} invited you to WaterThing.\n\n"
-        f"Accept your invite and set up your account:\n{link}\n\n"
-        f"This link expires in {INVITE_TTL_DAYS} days.",
-    )
     return InviteOut(**row)
 
 

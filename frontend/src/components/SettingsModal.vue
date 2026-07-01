@@ -302,14 +302,32 @@ async function sendInvite() {
   const email = inviteEmail.value.trim()
   inviteBusy.value = true
   try {
-    appInvites.value.unshift(await api.post('/invites', { email, role: inviteRole.value }))
+    const inv = await api.post('/invites', { email, role: inviteRole.value })
+    appInvites.value.unshift(inv)
     inviteEmail.value = ''
     inviteRole.value = 'user'
     toast(t('usersMgmt.inviteSent'), { type: 'success' })
   } catch (e) {
-    toast(apiMessage(e, { 409: 'usersMgmt.inviteExists', 400: 'usersMgmt.inviteError', 403: 'edit.errNoPermission' }, 'usersMgmt.inviteError'))
+    // 502 = the email couldn't be sent, so no invite was created — show the real SMTP reason.
+    if (e.status === 502) toast(e.detail, { timeout: 14000 })
+    else toast(apiMessage(e, { 409: 'usersMgmt.inviteExists', 400: 'usersMgmt.inviteError', 403: 'edit.errNoPermission' }, 'usersMgmt.inviteError'))
   } finally {
     inviteBusy.value = false
+  }
+}
+
+const smtpTesting = ref(false)
+async function testSmtp() {
+  smtpTesting.value = true
+  try {
+    // send to the address typed above if it's valid, else the admin's own email
+    const body = inviteEmailValid.value ? { email: inviteEmail.value.trim() } : {}
+    const res = await api.post('/admin/smtp-test', body)
+    toast(res.detail, { type: res.ok ? 'success' : 'error', timeout: res.ok ? 6000 : 14000 })
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'usersMgmt.testError'))
+  } finally {
+    smtpTesting.value = false
   }
 }
 async function confirmRevokeInvite() {
@@ -537,6 +555,10 @@ onMounted(loadUsersMgmt)
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM19 8v6M22 11h-6" /></svg>
                   {{ t('usersMgmt.invite') }}
                 </button>
+              </div>
+              <div class="um-smtp">
+                <span>{{ t('usersMgmt.smtpHint') }}</span>
+                <button type="button" class="um-smtp-btn" :disabled="smtpTesting" @click="testSmtp">{{ smtpTesting ? t('usersMgmt.testing') : t('usersMgmt.testEmail') }}</button>
               </div>
 
               <div v-if="umLoading" class="set-placeholder">{{ t('common.loading') }}</div>
