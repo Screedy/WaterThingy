@@ -5,11 +5,16 @@ import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
 import { tEnum } from '@/lib/format'
 import { apiMessage } from '@/lib/errors'
+import { useEscToClose } from '@/lib/useEscToClose'
 import ConfirmDialog from './ConfirmDialog.vue'
 
 const props = defineProps({ mix: { type: Object, default: null } })
 const emit = defineEmits(['saved', 'deleted', 'close'])
 const { t } = useI18n()
+
+// showDelete is its own ConfirmDialog (handles its own Escape) — skip closing ourselves
+// while it's open, or Escape would cascade-close both at once.
+useEscToClose(() => { if (!saving.value && !showDelete.value) emit('close') })
 
 // [value, color] for composition segments
 const COLORS = ['var(--accent)', '#5b9bd5', '#e0a458', '#9b7fd4', '#5fb89a', '#d57f9b']

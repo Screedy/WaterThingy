@@ -3,10 +3,13 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { apiMessage } from '@/lib/errors'
+import { useEscToClose } from '@/lib/useEscToClose'
 import SelectInput from './SelectInput.vue'
 
 const emit = defineEmits(['created', 'close'])
 const { t } = useI18n()
+
+useEscToClose(() => { if (!saving.value) emit('close') })
 
 const TYPES = [
   ['balcony', 'M4 21V9l8-5 8 5v12M4 21h16M9 21v-6h6v6'],

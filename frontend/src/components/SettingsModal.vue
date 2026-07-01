@@ -11,12 +11,23 @@ import { languages, setLocale } from '@/i18n'
 import ConfirmDialog from './ConfirmDialog.vue'
 import SelectInput from './SelectInput.vue'
 import BrandMark from './BrandMark.vue'
+import NewGardenModal from './NewGardenModal.vue'
+import { useEscToClose } from '@/lib/useEscToClose'
 
 const emit = defineEmits(['close', 'saved'])
 
 const { t, locale } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
+
+// Every nested popup below (ConfirmDialogs, NewGardenModal) is its own component and
+// handles its own Escape — skip closing Settings itself while one is open, or Escape
+// would cascade-close both at once.
+useEscToClose(() => {
+  if (delTarget.value || gmRemoveTarget.value || showNewGarden.value ||
+      dangerConfirm.value || umRemoveTarget.value || revokeTarget.value) return
+  emit('close')
+})
 
 // [key, labelKey, icon-path(s)]. 'general' + 'gardens' implemented; rest are placeholders.
 const sections = [
@@ -85,6 +96,7 @@ const gardensLoading = ref(false)
 const delTarget = ref(null)
 const memberDraft = ref({})      // garden_id -> { email, role }
 const gmRemoveTarget = ref(null) // { g, m } pending member removal
+const showNewGarden = ref(false)
 
 async function loadGardens() {
   gardensLoading.value = true
@@ -94,6 +106,12 @@ async function loadGardens() {
   } catch { /* leave empty */ } finally {
     gardensLoading.value = false
   }
+}
+async function onGardenCreated(g) {
+  showNewGarden.value = false
+  toast(t('garden.created'), { type: 'success' })
+  await loadGardens() // pulls the new garden + its members (creator as owner)
+  emit('saved') // AppLayout refreshes its switcher too
 }
 onMounted(loadGardens)
 
@@ -183,35 +201,12 @@ async function changePassword() {
 }
 
 // --- danger zone ---
-const activeGardenId = computed(() => {
-  const id = localStorage.getItem('wt-garden')
-  return gardensList.value.find((g) => g.id === id)?.id || gardensList.value[0]?.id || ''
-})
 const dangerBusy = ref(false)
 const dangerConfirm = ref(null) // { title, text, label, run }
 
 async function runDanger() {
   dangerBusy.value = true
   try { await dangerConfirm.value.run() } finally { dangerBusy.value = false }
-}
-function askDeleteGarden() {
-  dangerConfirm.value = {
-    title: t('gardens.deleteTitle'),
-    text: t('danger.deleteGardenText', { name: activeGardenName.value }),
-    label: t('danger.deleteGarden'),
-    run: deleteActiveGarden,
-  }
-}
-async function deleteActiveGarden() {
-  try {
-    await api.del(`/gardens/${activeGardenId.value}`)
-    dangerConfirm.value = null
-    emit('saved') // AppLayout reloads gardens + switches to a remaining one
-    emit('close')
-    toast(t('gardens.deleted'), { type: 'success' })
-  } catch (e) {
-    toast(apiMessage(e, { 400: 'gardens.lastGarden', 403: 'edit.errNoPermission' }, 'gardens.deleteError'))
-  }
 }
 function askDeleteAccount() {
   dangerConfirm.value = {
@@ -469,6 +464,13 @@ onMounted(loadUsersMgmt)
           </template>
 
           <template v-else-if="section === 'gardens'">
+            <div class="gd-toolbar">
+              <button type="button" class="wt-btn ghost" @click="showNewGarden = true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14" /></svg>
+                {{ t('gardens.addGarden') }}
+              </button>
+            </div>
+
             <div v-if="gardensLoading" class="set-placeholder">{{ t('common.loading') }}</div>
             <div v-else class="gd-list">
               <div v-for="g in gardensList" :key="g.id" class="gd-card">
@@ -477,7 +479,7 @@ onMounted(loadUsersMgmt)
                     <span class="gd-name">{{ g.name }}</span>
                     <span v-if="g.garden_type" class="gd-type">{{ t('garden.types.' + g.garden_type) }}</span>
                   </div>
-                  <button type="button" class="gd-del" :disabled="gardensList.length <= 1"
+                  <button v-if="canManageGarden(g)" type="button" class="gd-del" :disabled="gardensList.length <= 1"
                     :title="gardensList.length <= 1 ? t('gardens.lastGarden') : ''" @click="delTarget = g">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" /></svg>
                     {{ t('gardens.delete') }}
@@ -521,15 +523,6 @@ onMounted(loadUsersMgmt)
                   <div class="dz-desc">{{ t('danger.clearSensorsDesc') }}</div>
                 </div>
                 <button type="button" class="dz-btn" disabled :title="t('danger.soon')">{{ t('danger.clearSensors') }}</button>
-              </div>
-
-              <div class="dz-card is-danger">
-                <div class="dz-info">
-                  <div class="dz-title">{{ t('danger.deleteGarden') }}</div>
-                  <div class="dz-desc">{{ t('danger.deleteGardenDesc', { name: activeGardenName }) }}</div>
-                </div>
-                <button type="button" class="dz-btn" :disabled="gardensList.length <= 1"
-                  :title="gardensList.length <= 1 ? t('gardens.lastGarden') : ''" @click="askDeleteGarden">{{ t('danger.deleteGarden') }}</button>
               </div>
 
               <div class="dz-card is-danger">
@@ -617,6 +610,8 @@ onMounted(loadUsersMgmt)
     :text="t('gardens.deleteText', { name: delTarget.name })"
     :confirm-label="t('gardens.delete')"
     @confirm="confirmDeleteGarden" @cancel="delTarget = null" />
+
+  <NewGardenModal v-if="showNewGarden" @created="onGardenCreated" @close="showNewGarden = false" />
 
   <ConfirmDialog v-if="gmRemoveTarget"
     :title="t('gardens.removeTitle')"

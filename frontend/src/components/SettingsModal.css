@@ -119,6 +119,7 @@
 .dz-btn:disabled { opacity: .45; cursor: not-allowed; border-color: var(--border); color: var(--text-3); }
 
 /* ---- Gardens pane ---- */
+.gd-toolbar { display: flex; justify-content: flex-end; margin-bottom: 16px; }
 .gd-list { display: flex; flex-direction: column; gap: 14px; }
 .gd-card { border: 1px solid var(--border); border-radius: var(--r-md); background: var(--surface-2); padding: 14px 16px; }
 .gd-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }

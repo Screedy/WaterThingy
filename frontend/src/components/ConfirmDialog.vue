@@ -1,5 +1,6 @@
 <script setup>
 import { useI18n } from 'vue-i18n'
+import { useEscToClose } from '@/lib/useEscToClose'
 
 defineProps({
   title: { type: String, required: true },
@@ -8,8 +9,10 @@ defineProps({
   icon: { type: String, default: 'trash' }, // 'trash' | 'x'
   busy: { type: Boolean, default: false },
 })
-defineEmits(['confirm', 'cancel'])
+const emit = defineEmits(['confirm', 'cancel'])
 const { t } = useI18n()
+
+useEscToClose(() => emit('cancel'))
 
 const ICONS = {
   trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
