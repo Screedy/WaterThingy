@@ -284,8 +284,12 @@ button.wt-navitem {
   flex-direction: column;
   min-width: 0;
 }
+/* 3 columns: title (auto) | search (centered in the remaining space) | actions (auto).
+   Search sits in its own column so it can never grow into or shift the title/actions —
+   it's simply centered in whatever space is left between them. */
 .wt-top {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
   align-items: center;
   gap: 16px;
   padding: 14px 28px;
@@ -296,6 +300,8 @@ button.wt-navitem {
   top: 0;
   z-index: 2;
 }
+.wt-top-title-block { min-width: 0; }
+.wt-top-actions { display: flex; align-items: center; gap: 16px; justify-self: end; }
 .wt-crumb {
   display: flex;
   align-items: center;
@@ -310,20 +316,48 @@ button.wt-navitem {
   font-weight: 800;
   letter-spacing: -.5px;
 }
-.wt-spacer {
-  flex: 1;
-}
+/* Fixed size, centered in .wt-top's middle grid column — no grow-on-focus, so it never
+   shifts or shadows anything else in the header. */
+.wt-search-wrap { justify-self: center; position: relative; width: 340px; max-width: 100%; }
 .wt-topsearch {
-  display: flex; align-items: center; gap: 9px; flex: 0 1 220px; min-width: 0;
+  display: flex; align-items: center; gap: 9px; width: 100%;
   padding: 0 14px; border-radius: var(--r-pill);
   background: var(--surface-2); border: 1px solid var(--border); color: var(--text-3);
+  transition: background .15s, border-color .15s;
 }
+.wt-topsearch.is-active { background: var(--surface); border-color: var(--border-strong); }
 .wt-topsearch svg { flex: 0 0 auto; }
 .wt-topsearch input {
   flex: 1; min-width: 0; border: none; background: none; outline: none; cursor: text;
   font-family: inherit; font-size: 13.5px; color: var(--text); padding: 9px 0;
 }
 .wt-topsearch input::placeholder { color: var(--text-3); }
+
+/* ---------- Search results panel ---------- */
+.wt-search-panel {
+  position: absolute; top: calc(100% + 8px); left: 0; right: 0;
+  max-height: 420px; overflow: auto;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg); z-index: 80; padding: 8px;
+  animation: wt-roll .18s cubic-bezier(.2, .7, .3, 1); transform-origin: top center;
+}
+.wt-search-group + .wt-search-group { margin-top: 4px; }
+.wt-search-label {
+  padding: 8px 10px 4px; font-size: 11px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: .5px; color: var(--text-3);
+}
+.wt-search-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  width: 100%; text-align: left; padding: 9px 10px; border: none; background: none;
+  border-radius: var(--r-sm); cursor: pointer; font-family: inherit;
+}
+.wt-search-item:hover { background: var(--hover); }
+.wt-search-item .n { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.wt-search-item .s {
+  font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis; flex: 0 1 auto;
+}
+.wt-search-empty { padding: 18px 12px; font-size: 13px; color: var(--text-3); text-align: center; }
 
 .wt-weather {
   display: inline-flex; align-items: center; gap: 7px;

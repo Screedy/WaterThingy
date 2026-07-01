@@ -1,9 +1,11 @@
-/* Tokens cascade from .wt-app. Anchored under the weather chip in the top bar. */
+/* Tokens cascade from .wt-app. Anchored under the weather chip in the top bar — right:0
+   (grows leftward), since the chip now sits close to the right edge (after search moved
+   before it); left:0 pushed this panel off the right side of the viewport. */
 .wx-panel {
-  position: absolute; top: calc(100% + 8px); left: 0; width: 308px; max-width: 92vw; z-index: 80;
+  position: absolute; top: calc(100% + 8px); right: 0; width: 308px; max-width: 92vw; z-index: 80;
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-lg); box-shadow: var(--shadow-lg); overflow: hidden;
-  animation: wt-roll .2s cubic-bezier(.2, .7, .3, 1); transform-origin: top left;
+  animation: wt-roll .2s cubic-bezier(.2, .7, .3, 1); transform-origin: top right;
 }
 
 .wx-head { display: flex; align-items: center; gap: 7px; padding: 13px 15px 0; }

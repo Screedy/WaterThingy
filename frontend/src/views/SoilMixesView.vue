@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
@@ -12,6 +13,8 @@ import { useGardenStore } from '@/stores/garden'
 
 const { t } = useI18n()
 const { canWrite } = storeToRefs(useGardenStore())
+const route = useRoute()
+const router = useRouter()
 const COLORS = ['var(--accent)', '#5b9bd5', '#e0a458', '#9b7fd4', '#5fb89a', '#d57f9b']
 
 const mixes = ref([])
@@ -22,7 +25,23 @@ const openId = ref(null)
 const tab = ref('all')
 const q = ref('')
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  openFromQuery()
+})
+// Deep-link from the top-bar search: /soil?open=<mix-id>.
+watch(() => route.query.open, (id) => { if (id) openFromQuery() })
+
+function openFromQuery() {
+  const id = route.query.open
+  if (!id || !mixes.value.some((m) => m.id === id)) return
+  tab.value = 'all'
+  q.value = ''
+  openId.value = id
+  const { open, ...rest } = route.query
+  router.replace({ query: rest })
+  nextTick(() => document.getElementById('mix-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+}
 async function load() {
   loading.value = true
   try {
@@ -123,7 +142,7 @@ const I_POT = 'M6 8h12l-1 9a2 2 0 0 1-2 1.8H9A2 2 0 0 1 7 17L6 8zM5 8l1-3h12l1 3
         <span class="sx-col-d">{{ t('soil.colDrainage') }}</span>
       </div>
 
-      <div v-for="m in shown" :key="m.id" class="sx-card" :class="{ 'is-open': openId === m.id }">
+      <div v-for="m in shown" :key="m.id" :id="'mix-' + m.id" class="sx-card" :class="{ 'is-open': openId === m.id }">
         <button type="button" class="sx-row" @click="toggle(m.id)">
           <span class="sx-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12l9 5 9-5M3 7l9 5 9-5M3 17l9 5 9-5" /></svg></span>
           <div class="sx-main">

@@ -9,6 +9,7 @@ import { api } from '@/lib/api'
 import { toasts, dismiss } from '@/lib/toast'
 import { fetchWeather, wmo } from '@/lib/weather'
 import { initials as toInitials } from '@/lib/format'
+import { useEscToClose } from '@/lib/useEscToClose'
 import BrandMark from './BrandMark.vue'
 import SettingsModal from './SettingsModal.vue'
 import WeatherPanel from './WeatherPanel.vue'
@@ -84,7 +85,10 @@ const hasUnread = false
 
 const I_gear = 'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z'
 
-const menu = ref(null) // 'garden' | 'weather' | 'bell' | 'user' | null
+const menu = ref(null) // 'garden' | 'weather' | 'search' | 'bell' | 'user' | null
+// Closes whichever topbar popup is open. Search additionally blurs itself via its own
+// keydown.esc on the input (see template) — this covers the button-toggled ones.
+useEscToClose(() => { menu.value = null })
 const showSettings = ref(false)
 const showNewGarden = ref(false)
 
@@ -103,6 +107,9 @@ function toggleMenu(which) {
   menu.value = menu.value === which ? null : which
 }
 function onDocClick(e) {
+  // search closes itself via blur (onSearchBlur) — its box grows/reflows on focus, which can
+  // make this generic "outside" check misfire against the moving target mid-click.
+  if (e.target.closest('.wt-search-wrap')) return
   if (!e.target.closest('.wt-pop-anchor')) menu.value = null
 }
 watch(menu, (open) => {
@@ -110,6 +117,65 @@ watch(menu, (open) => {
   else document.removeEventListener('click', onDocClick)
 })
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
+
+// --- global search — client-side over already-fetched garden data (plants/containers/soil
+// mixes are small per-garden lists; no new backend endpoint needed). Fetched once on first
+// focus, then filtered reactively as the query changes. ---
+const searchQuery = ref('')
+const searchLoaded = ref(false)
+const searchPlants = ref([])
+const searchContainers = ref([])
+const searchMixes = ref([])
+
+async function openSearch() {
+  menu.value = 'search'
+  return openSearchLoad()
+}
+// ponytail: the search box grows via CSS on focus, which reflows the header mid-click.
+// A generic document-click "outside" check can misfire against that moving target, so
+// closing search relies on native blur instead — and the results panel gets
+// @mousedown.prevent so clicking a result doesn't blur the input before its click lands.
+function onSearchBlur() {
+  if (menu.value === 'search') menu.value = null
+}
+async function openSearchLoad() {
+  if (searchLoaded.value) return
+  searchLoaded.value = true
+  try {
+    const [plants, containers, mixes] = await Promise.all([
+      api.get('/plants'), api.get('/containers'), api.get('/soil-mixes'),
+    ])
+    searchPlants.value = plants
+    searchContainers.value = containers
+    searchMixes.value = mixes
+  } catch { searchLoaded.value = false }
+}
+
+const searchResults = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  if (!q) return { plants: [], containers: [], mixes: [] }
+  const hit = (s) => (s || '').toLowerCase().includes(q)
+  return {
+    plants: searchPlants.value.filter((p) => hit(p.name) || hit(p.species?.common_name)).slice(0, 6),
+    containers: searchContainers.value.filter((c) => hit(c.name)).slice(0, 6),
+    mixes: searchMixes.value.filter((m) => hit(m.name)).slice(0, 6),
+  }
+})
+const hasSearchResults = computed(() =>
+  searchResults.value.plants.length || searchResults.value.containers.length || searchResults.value.mixes.length,
+)
+
+function goToResult(routeName, id) {
+  menu.value = null
+  searchQuery.value = ''
+  router.push({ name: routeName, query: { open: id } })
+}
+function selectFirstResult() {
+  const r = searchResults.value
+  if (r.plants[0]) goToResult('plants', r.plants[0].id)
+  else if (r.containers[0]) goToResult('pots', r.containers[0].id)
+  else if (r.mixes[0]) goToResult('soil', r.mixes[0].id)
+}
 
 async function logout() {
   await auth.logout()
@@ -174,12 +240,47 @@ async function logout() {
 
     <div class="wt-main">
       <header class="wt-top">
-        <div>
+        <div class="wt-top-title-block">
           <div class="wt-crumb">{{ garden }} <span>/</span> {{ route.meta.title ? t(route.meta.title) : 'WaterThing' }}</div>
           <div class="wt-top-title">{{ route.meta.title ? t(route.meta.title) : 'WaterThing' }}</div>
         </div>
-        <div class="wt-spacer"></div>
 
+        <!-- Search — client-side over plants/containers/soil mixes; picking a result opens
+             that page with the item expanded (?open=<id>, read by each view). Fixed size,
+             centered in its own grid column so it never grows/shifts anything else. -->
+        <div class="wt-pop-anchor wt-search-wrap">
+          <div class="wt-topsearch" :class="{ 'is-active': menu === 'search' }">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
+            <input v-model="searchQuery" type="search" :placeholder="t('search.placeholder')"
+              @focus="openSearch" @blur="onSearchBlur" @keydown.esc="menu = null; $event.target.blur()" @keydown.enter.prevent="selectFirstResult" />
+          </div>
+          <div v-if="menu === 'search' && searchQuery.trim()" class="wt-search-panel" @mousedown.prevent>
+            <template v-if="hasSearchResults">
+              <div v-if="searchResults.plants.length" class="wt-search-group">
+                <div class="wt-search-label">{{ t('nav.plants') }}</div>
+                <button v-for="p in searchResults.plants" :key="p.id" type="button" class="wt-search-item" @click="goToResult('plants', p.id)">
+                  <span class="n">{{ p.name || p.species.common_name }}</span>
+                  <span class="s">{{ p.container?.name || '' }}</span>
+                </button>
+              </div>
+              <div v-if="searchResults.containers.length" class="wt-search-group">
+                <div class="wt-search-label">{{ t('nav.pots') }}</div>
+                <button v-for="c in searchResults.containers" :key="c.id" type="button" class="wt-search-item" @click="goToResult('pots', c.id)">
+                  <span class="n">{{ c.name }}</span>
+                </button>
+              </div>
+              <div v-if="searchResults.mixes.length" class="wt-search-group">
+                <div class="wt-search-label">{{ t('nav.soil') }}</div>
+                <button v-for="m in searchResults.mixes" :key="m.id" type="button" class="wt-search-item" @click="goToResult('soil', m.id)">
+                  <span class="n">{{ m.name }}</span>
+                </button>
+              </div>
+            </template>
+            <div v-else class="wt-search-empty">{{ t('search.noMatches') }}</div>
+          </div>
+        </div>
+
+        <div class="wt-top-actions">
         <!-- Weather -->
         <div v-if="weather" class="wt-pop-anchor">
           <button type="button" class="wt-weather" :class="{ 'is-open': menu === 'weather' }" @click="toggleMenu('weather')">
@@ -190,12 +291,6 @@ async function logout() {
           </button>
           <WeatherPanel v-if="menu === 'weather'" :weather="weather" :garden-name="garden" :refreshing="weatherBusy"
             :updated-at="weatherAt" @close="menu = null" @refresh="loadWeather(true)" />
-        </div>
-
-        <!-- Search (placeholder — not wired yet; needs a backend search endpoint) -->
-        <div class="wt-topsearch">
-          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4-4" /></svg>
-          <input type="search" :placeholder="t('search.placeholder')" :title="t('plants.comingSoon')" readonly />
         </div>
 
         <!-- Notifications -->
@@ -252,6 +347,7 @@ async function logout() {
               </button>
             </div>
           </div>
+        </div>
         </div>
       </header>
 

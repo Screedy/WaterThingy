@@ -29,13 +29,10 @@
     "notifEmpty": "Ve výstavbě, je potřeba doimplementovat.",
     "newGarden": "Nová zahrada"
   },
-  "search": { "placeholder": "Hledat rostliny, zóny…" },
+  "search": { "placeholder": "Hledat rostliny, nádoby, půdní směsi…", "noMatches": "Žádné výsledky." },
   "danger": {
     "clearSensors": "Vymazat historii senzorů",
     "clearSensorsDesc": "Smaže všechna měření senzorů. Zóny, rostliny a zařízení zůstanou zachovány.",
-    "deleteGarden": "Smazat tuto zahradu",
-    "deleteGardenDesc": "Trvale odstraní {name} — všechny zóny, nádoby, rostliny a historii senzorů.",
-    "deleteGardenText": "Trvale smazat {name} a všechna její data? Tuto akci nelze vrátit.",
     "deleteAccount": "Smazat účet",
     "deleteAccountDesc": "Trvale smaže váš účet a všechna data napříč všemi zahradami. Nelze vrátit zpět.",
     "deleteAccountText": "Trvale smazat váš účet? Tuto akci nelze vrátit.",
@@ -56,9 +53,10 @@
     "pwError": "Heslo se nepodařilo změnit.",
     "emailTaken": "Tento e-mail se již používá.",
     "emailInvalid": "Tato e-mailová adresa není platná.",
-    "roles": { "admin": "Správce", "editor": "Editor", "viewer": "Divák" }
+    "roles": { "admin": "Správce", "user": "Uživatel" }
   },
   "gardens": {
+    "addGarden": "Přidat zahradu",
     "delete": "Smazat",
     "deleteTitle": "Smazat zahradu?",
     "deleteText": "„{name}“ a všechny její nádoby, rostliny a půdní směsi budou trvale odstraněny. Tuto akci nelze vrátit zpět.",

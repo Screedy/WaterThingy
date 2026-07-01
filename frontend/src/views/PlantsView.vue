@@ -1,6 +1,7 @@
 <script setup>
 import { ref, computed, watch, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
@@ -10,9 +11,24 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HealthBadge from '@/components/HealthBadge.vue'
 import NotesBox from '@/components/NotesBox.vue'
 import { useGardenStore } from '@/stores/garden'
+import { useEscToClose } from '@/lib/useEscToClose'
 
 const { t } = useI18n()
 const { canWrite } = storeToRefs(useGardenStore())
+const route = useRoute()
+const router = useRouter()
+
+// Close the topmost open popup first, mirroring each one's own click-outside guard
+// (don't close mid-save). showConfirm is its own ConfirmDialog (handles its own Escape) —
+// skip while it's open so Escape doesn't also close showEdit underneath it.
+useEscToClose(() => {
+  if (showConfirm.value) return
+  if (showPlantEdit.value) { if (!plantSaving.value) showPlantEdit.value = false; return }
+  if (showPlant.value) { showPlant.value = false; return }
+  if (showImport.value) { closeImport(); return }
+  if (showEdit.value) { if (!saving.value) showEdit.value = false; return }
+  if (showAdd.value) { if (!adding.value) showAdd.value = false; return }
+})
 
 const species = ref([])
 const counts = ref({}) // species_id -> total plants (sum of instance quantity)
@@ -62,7 +78,21 @@ const importing = ref(false)
 onMounted(() => {
   loadSpecies()
   loadPlants()
+  openFromQuery()
 })
+
+// Deep-link from the top-bar search: /plants?open=<plant-id> opens that plant's popup.
+// Called from onMounted (fresh navigation) AND the watcher (already on this page, e.g.
+// searching again without leaving) — mirrors the same pattern in Pots/SoilMixes.
+watch(() => route.query.open, (id) => { if (id) openFromQuery() })
+
+function openFromQuery() {
+  const id = route.query.open
+  if (!id) return
+  openPlant(id) // fetches the plant directly, doesn't need to wait on loadPlants()
+  const { open, ...rest } = route.query
+  router.replace({ query: rest })
+}
 
 async function loadSpecies() {
   try {

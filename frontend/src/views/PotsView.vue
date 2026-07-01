@@ -1,6 +1,7 @@
 <script setup>
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { storeToRefs } from 'pinia'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
@@ -12,9 +13,21 @@ import NotesBox from '@/components/NotesBox.vue'
 import SoilMixModal from '@/components/SoilMixModal.vue'
 import SelectInput from '@/components/SelectInput.vue'
 import { useGardenStore } from '@/stores/garden'
+import { useEscToClose } from '@/lib/useEscToClose'
 
 const { t } = useI18n()
 const { canWrite } = storeToRefs(useGardenStore())
+const route = useRoute()
+const router = useRouter()
+
+// Close the topmost open popup first, mirroring each one's own click-outside guard
+// (don't close mid-save). showSoil/showRemove are their own components (SoilMixModal,
+// ConfirmDialog) that handle their own Escape — skip while either is open.
+useEscToClose(() => {
+  if (showSoil.value || showRemove.value) return
+  if (showAP.value) { if (!apSaving.value) showAP.value = false; return }
+  if (showForm.value) { if (!saving.value) showForm.value = false; return }
+})
 
 const containers = ref([])
 const plants = ref([])
@@ -23,7 +36,24 @@ const loading = ref(true)
 const error = ref('')
 const openId = ref(null)
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  openFromQuery()
+})
+// Deep-link from the top-bar search: /pots?open=<container-id>. Also runs on same-page
+// re-search (component doesn't remount just because the query changed).
+watch(() => route.query.open, (id) => { if (id) openFromQuery() })
+
+function openFromQuery() {
+  const id = route.query.open
+  if (!id || !containers.value.some((c) => c.id === id)) return
+  tab.value = 'all'
+  q.value = ''
+  openId.value = id
+  const { open, ...rest } = route.query
+  router.replace({ query: rest })
+  nextTick(() => document.getElementById('container-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+}
 
 async function load() {
   loading.value = true
@@ -355,7 +385,7 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
         <span class="pt-col-z">{{ t('pots.colZone') }}</span>
       </div>
 
-      <div v-for="c in shown" :key="c.id" class="pt-card" :class="{ 'is-open': openId === c.id }">
+      <div v-for="c in shown" :key="c.id" :id="'container-' + c.id" class="pt-card" :class="{ 'is-open': openId === c.id }">
         <button type="button" class="pt-row" @click="toggle(c.id)">
           <span class="pt-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path :d="icon(c)" /></svg></span>
           <div class="pt-row-c">
