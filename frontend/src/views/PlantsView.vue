@@ -1043,7 +1043,14 @@ function careRows(cp) {
           <div class="edit-field"><label>{{ t('plants.fHealth') }}</label>
             <select v-model="plantEditForm.health_status" class="edit-input edit-select"><option v-for="v in HEALTH_OPTS" :key="v" :value="v">{{ tEnum('health', v) }}</option></select>
           </div>
-          <div class="edit-field"><label>{{ t('plants.fQuantity') }}</label><input v-model.number="plantEditForm.quantity" class="edit-input" type="number" min="1" /></div>
+          <div class="edit-field">
+            <label>{{ t('plants.fQuantity') }}</label>
+            <div class="add-qty">
+              <button type="button" @click="plantEditForm.quantity = Math.max(1, plantEditForm.quantity - 1)">−</button>
+              <span>{{ plantEditForm.quantity }}</span>
+              <button type="button" @click="plantEditForm.quantity++">+</button>
+            </div>
+          </div>
           <div class="edit-field"><label>{{ t('plants.planted') }}</label><input v-model="plantEditForm.planted_at" class="edit-input" type="date" /></div>
           <div class="edit-field"><label>{{ t('plants.container') }}</label>
             <select v-model="plantEditForm.container_id" class="edit-input edit-select">
