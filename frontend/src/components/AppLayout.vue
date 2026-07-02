@@ -27,6 +27,10 @@ const { t } = useI18n()
 const { gardens, activeGarden } = storeToRefs(gardenStore)
 const garden = computed(() => activeGarden.value?.name || 'WaterThing')
 
+// Browser tab title = the garden currently being viewed (this shell is mounted for every
+// authed page, so it's the single place that needs to own the title while logged in).
+watch(garden, (name) => { document.title = name }, { immediate: true })
+
 async function loadGardens() {
   await gardenStore.load()
   loadWeather()

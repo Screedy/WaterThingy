@@ -42,6 +42,10 @@ router.beforeEach(async (to) => {
     await auth.fetchMe()
   }
 
+  // Public pages (login, invite accept) always get the static title — the authed app
+  // shell (AppLayout) takes over with the active garden's name once logged in.
+  if (to.meta.public) document.title = 'WaterThing — Sign in'
+
   if (!to.meta.public && !auth.isAuthenticated) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
