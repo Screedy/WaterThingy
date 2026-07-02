@@ -126,6 +126,22 @@
     "expired": "This invite has expired.",
     "signIn": "Go to sign in"
   },
+  "forgotPassword": {
+    "title": "Forgot password?",
+    "subtitle": "Enter your email and we'll send you a reset link.",
+    "send": "Send reset link",
+    "sending": "Sending…",
+    "sent": "If an account exists for that email, a reset link is on its way.",
+    "backToSignIn": "Back to sign in"
+  },
+  "resetPassword": {
+    "title": "Reset password",
+    "subtitle": "Choose a new password for your account.",
+    "save": "Save new password",
+    "done": "Password changed — please sign in.",
+    "badToken": "This reset link is invalid or has expired.",
+    "noToken": "This reset link is missing its token — request a new one below."
+  },
   "garden": {
     "newTitle": "New garden",
     "newSub": "Set up a new growing space — add zones, containers and devices after.",

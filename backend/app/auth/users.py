@@ -1,4 +1,5 @@
 import datetime
+import logging
 import uuid
 from collections.abc import AsyncGenerator
 from typing import Optional
@@ -10,9 +11,12 @@ from fastapi_users.exceptions import InvalidPasswordException
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.core.email import EmailError, send_or_raise
 from app.db.session import get_async_session
 from app.models.user import User
 from app.schemas.users import UserCreate
+
+logger = logging.getLogger(__name__)
 
 
 async def get_user_db(
@@ -47,6 +51,24 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
     ) -> None:
         user.last_login_at = datetime.datetime.now(datetime.timezone.utc)
         await self.user_db.update(user, {"last_login_at": user.last_login_at})
+
+    async def on_after_forgot_password(
+        self, user: User, token: str, request: Optional[Request] = None
+    ) -> None:
+        """Email the reset link. The /forgot-password endpoint always returns 202
+        regardless of what happens here — never let a send failure leak (via a 500) that
+        an account exists for the given email, so failures are logged, not raised.
+        """
+        link = f"{settings.app_base_url}/reset-password?token={token}"
+        try:
+            send_or_raise(
+                user.email,
+                "Reset your WaterThing password",
+                f"Reset your password:\n{link}\n\n"
+                f"If you didn't request this, you can ignore this email.",
+            )
+        except EmailError as exc:
+            logger.warning("Password reset email to %s failed: %s", user.email, exc)
 
 
 async def get_user_manager(

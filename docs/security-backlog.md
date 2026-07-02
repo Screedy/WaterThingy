@@ -39,15 +39,6 @@ _Last updated: 2026-07-02_
 - **Fix:** track failed attempts per user and add temporary lockout / exponential
   backoff in the `UserManager` (`backend/app/auth/users.py`).
 
-### 🟠 Password reset is a dead end
-- **Status:** `open` (now unblocked — SMTP exists)
-- The "Forgot password?" link is a no-op (`@click.prevent` in
-  `frontend/src/views/LoginView.vue`); the backend reset router is mounted but its
-  `on_after_forgot_password` doesn't send anything.
-- **Fix:** `app/core/email.send_email()` now exists (used by garden invites), so wire the
-  reset token into an email there + a reset page. Self-signup is closed (registration is
-  invite-only), so this is the only self-service password path.
-
 ### 🟡 Email verification not enforced
 - **Status:** `accepted`
 - `is_verified` exists but login uses `active=True`, not `verified=True`; the verify
@@ -113,6 +104,15 @@ _Last updated: 2026-07-02_
 
 ## Resolved
 
+- 🟠 **Password reset was a dead end** — `UserManager.on_after_forgot_password`
+  (`backend/app/auth/users.py`) now emails the reset link via `send_or_raise` (failures are
+  logged, never raised, so a bad SMTP config can't leak account existence through a 500).
+  `/forgot-password` and `/reset-password` are fastapi-users' stock router (mounted in
+  `backend/app/app.py`); the seeded dev admin email was changed to `admin@waterthingy.dev` so
+  it passes stock `EmailStr` validation (`.local`/`.test` are reserved TLDs `EmailStr`
+  rejects). New pages `/forgot-password` and `/reset-password` (`frontend/src/views/`),
+  sharing the login page's chrome via a new `LoginShell.vue` component; the "Forgot
+  password?" link on the login page now goes there instead of being a no-op. `done` 2026-07-02.
 - 🟡 **Account self-delete leaves orphaned gardens** — both self-delete
   (`DELETE /api/auth/account`) and admin-initiated delete (`DELETE /api/admin/users/{id}`)
   now call `prune_orphaned_gardens()` (`backend/app/routers/_garden.py`) right after the

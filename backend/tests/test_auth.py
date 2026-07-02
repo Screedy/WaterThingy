@@ -96,3 +96,58 @@ def test_self_delete_keeps_shared_garden(make_client):
     login(c, "teammate@example.com", "team-pass1")
     assert c.delete("/api/auth/account").status_code == 204
     assert _garden_row_count(SEED_GARDEN) == 1  # seed garden (admin is still a member) survives
+
+
+def _capture_reset_link(monkeypatch):
+    """Stub send_or_raise (as used by UserManager.on_after_forgot_password) and capture
+    the (to, body_text) of whatever it was asked to send — no real SMTP involved."""
+    sent = []
+    monkeypatch.setattr(
+        "app.auth.users.send_or_raise",
+        lambda to, subject, body_text, body_html=None: sent.append((to, body_text)),
+    )
+    return sent
+
+
+def test_forgot_password_emails_reset_link(make_client, monkeypatch):
+    _create_user("forgetful@example.com", "whatever123")
+    sent = _capture_reset_link(monkeypatch)
+    res = make_client().post("/api/auth/forgot-password", json={"email": "forgetful@example.com"})
+    assert res.status_code == 202
+    assert len(sent) == 1
+    assert sent[0][0] == "forgetful@example.com"
+    assert "/reset-password?token=" in sent[0][1]
+
+
+def test_forgot_password_unknown_email_does_not_leak(make_client, monkeypatch):
+    """Same 202, no email sent — an attacker can't tell whether the address has an account."""
+    sent = _capture_reset_link(monkeypatch)
+    res = make_client().post("/api/auth/forgot-password", json={"email": "nobody@example.com"})
+    assert res.status_code == 202
+    assert sent == []
+
+
+def test_reset_password_end_to_end(make_client, monkeypatch):
+    # a throwaway user, not the shared seeded admin — other tests share this DB fixture,
+    # so mutating admin's password here would risk leaking into them.
+    _create_user("resetme@example.com", "old-password1")
+    sent = _capture_reset_link(monkeypatch)
+    make_client().post("/api/auth/forgot-password", json={"email": "resetme@example.com"})
+    token = sent[0][1].split("token=")[1].split()[0]
+
+    res = make_client().post("/api/auth/reset-password", json={"token": token, "password": "new-password-1"})
+    assert res.status_code == 200, res.text
+
+    # old password no longer works, new one does
+    assert make_client().post("/api/auth/login", data={
+        "username": "resetme@example.com", "password": "old-password1",
+    }).status_code == 400
+    assert make_client().post("/api/auth/login", data={
+        "username": "resetme@example.com", "password": "new-password-1",
+    }).status_code == 204
+
+
+def test_reset_password_bad_token(make_client):
+    res = make_client().post("/api/auth/reset-password", json={"token": "garbage", "password": "new-password-1"})
+    assert res.status_code == 400
+    assert _garden_row_count(SEED_GARDEN) == 1  # seed garden (admin is still a member) survives

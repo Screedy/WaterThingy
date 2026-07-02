@@ -126,6 +126,22 @@
     "expired": "Platnost této pozvánky vypršela.",
     "signIn": "Přejít na přihlášení"
   },
+  "forgotPassword": {
+    "title": "Zapomenuté heslo?",
+    "subtitle": "Zadejte svůj e-mail a pošleme vám odkaz pro obnovení hesla.",
+    "send": "Odeslat odkaz",
+    "sending": "Odesílám…",
+    "sent": "Pokud pro tento e-mail existuje účet, odkaz na obnovení je na cestě.",
+    "backToSignIn": "Zpět na přihlášení"
+  },
+  "resetPassword": {
+    "title": "Obnovit heslo",
+    "subtitle": "Zvolte nové heslo pro svůj účet.",
+    "save": "Uložit nové heslo",
+    "done": "Heslo změněno — přihlaste se prosím.",
+    "badToken": "Tento odkaz pro obnovení je neplatný nebo vypršel.",
+    "noToken": "Tomuto odkazu chybí token — vyžádejte si prosím nový níže."
+  },
   "garden": {
     "newTitle": "Nová zahrada",
     "newSub": "Nastavte nový prostor pro pěstování — zóny, nádoby a zařízení přidáte poté.",
