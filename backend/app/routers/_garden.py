@@ -7,7 +7,7 @@ that were duplicated across containers/plants/soil_mixes.
 """
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 
@@ -36,3 +36,15 @@ def require_fk_in_garden(db: Session, model, id_, garden, name: str) -> None:
     obj = db.get(model, id_)
     if obj is None or obj.garden_id != garden:
         raise HTTPException(status_code=400, detail=f"{name} does not exist in this garden")
+
+
+def prune_orphaned_gardens(db: Session) -> None:
+    """Delete any garden left with zero members. Call right after deleting a user (whose
+    FK cascade already removed their garden_member rows) — a garden only ever reaches zero
+    members that way, since creation always adds an owner and explicit member-removal
+    refuses to drop the last member. Caller still needs to db.commit().
+    """
+    db.execute(text(
+        "DELETE FROM garden WHERE NOT EXISTS "
+        "(SELECT 1 FROM garden_member WHERE garden_member.garden_id = garden.id)"
+    ))

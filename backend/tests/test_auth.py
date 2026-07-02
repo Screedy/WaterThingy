@@ -1,4 +1,6 @@
-from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, login
+import psycopg
+
+from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, SEED_GARDEN, TEST_DB, _admin_dsn, _create_user, login
 
 
 def _login(client, *, password=ADMIN_PASSWORD, remember=None):
@@ -54,9 +56,12 @@ def test_logout_clears_cookie(client):
     assert "Max-Age=0" in res.headers["set-cookie"]
 
 
-def test_delete_account_removes_user(make_client):
-    from tests.conftest import _create_user
+def _garden_row_count(garden_id) -> int:
+    with psycopg.connect(_admin_dsn(TEST_DB)) as conn:
+        return conn.execute("SELECT count(*) FROM garden WHERE id = %s", (garden_id,)).fetchone()[0]
 
+
+def test_delete_account_removes_user(make_client):
     _create_user("bye@example.com", "byebye12")  # registration is invite-only; seed directly
     c = make_client()
     login(c, "bye@example.com", "byebye12")
@@ -68,3 +73,26 @@ def test_delete_account_removes_user(make_client):
     assert c.post("/api/auth/login", data={
         "username": "bye@example.com", "password": "byebye12",
     }).status_code == 400
+
+
+def test_self_delete_prunes_sole_owned_garden(make_client):
+    """Regression: deleting your only account used to leave a garden with zero members
+    behind (security-backlog). If you're its sole member, the garden goes with you."""
+    _create_user("solo@example.com", "solo-pass1")
+    c = make_client()
+    login(c, "solo@example.com", "solo-pass1")
+    garden_id = c.post("/api/gardens", json={"name": "Solo Garden"}).json()["id"]
+    assert _garden_row_count(garden_id) == 1
+
+    assert c.delete("/api/auth/account").status_code == 204
+    assert _garden_row_count(garden_id) == 0
+
+
+def test_self_delete_keeps_shared_garden(make_client):
+    """A garden with other members left survives — only membership rows for the deleted
+    user are removed."""
+    _create_user("teammate@example.com", "team-pass1", garden_role="editor")
+    c = make_client()
+    login(c, "teammate@example.com", "team-pass1")
+    assert c.delete("/api/auth/account").status_code == 204
+    assert _garden_row_count(SEED_GARDEN) == 1  # seed garden (admin is still a member) survives

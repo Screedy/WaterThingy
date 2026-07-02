@@ -2,12 +2,15 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, status
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi_users.authentication import CookieTransport, JWTStrategy
 from fastapi_users.router.common import ErrorCode
+from sqlalchemy.orm import Session
 
 from app.auth.backend import cookie_transport
 from app.auth.deps import current_active_user
 from app.auth.users import UserManager, get_user_manager
 from app.core.config import settings
+from app.db.session import get_db
 from app.models.user import User
+from app.routers._garden import prune_orphaned_gardens
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -62,12 +65,16 @@ async def logout(user: User = Depends(current_active_user)):
 async def delete_account(
     user: User = Depends(current_active_user),
     user_manager: UserManager = Depends(get_user_manager),
+    db: Session = Depends(get_db),
 ):
     """Self-delete the current account, then clear the cookie.
 
     Every FK into app_user is ON DELETE CASCADE / SET NULL, so this also removes the
-    user's garden memberships. ponytail: gardens left with no members are orphaned (not
-    pruned) — wire a cleanup when garden sharing/ownership matures.
+    user's garden memberships; user_manager.delete() commits that on its own (separate
+    async session), so any garden left with zero members can then be pruned via a normal
+    sync session.
     """
     await user_manager.delete(user)
+    prune_orphaned_gardens(db)
+    db.commit()
     return await cookie_transport.get_logout_response()

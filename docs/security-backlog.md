@@ -7,19 +7,11 @@ during development. Keep it updated as items are found or resolved — move thin
 **Severity:** 🔴 high · 🟠 medium · 🟡 low
 **Status:** `open` · `accepted` (known, deliberately deferred) · `done`
 
-_Last updated: 2026-06-29_
+_Last updated: 2026-07-02_
 
 ---
 
 ## Open
-
-### 🟡 Account self-delete leaves orphaned gardens
-- **Status:** `accepted` (deferred until garden sharing/ownership matures)
-- `DELETE /api/auth/account` cascades the user's `garden_member` rows, but a garden whose
-  last member was that user is left with no members — unreachable (no one can access it)
-  yet still occupying the DB. See `backend/app/auth/router.py` (`delete_account`).
-- **Fix:** on self-delete, also delete gardens the user solely owns (or reassign
-  ownership), and/or add a periodic prune of member-less gardens.
 
 ### 🟠 Unauthenticated data disclosure on `GET /api/instance`
 - **Status:** `accepted` (fine for LAN-only; revisit before exposing to the internet)
@@ -121,6 +113,10 @@ _Last updated: 2026-06-29_
 
 ## Resolved
 
+- 🟡 **Account self-delete leaves orphaned gardens** — both self-delete
+  (`DELETE /api/auth/account`) and admin-initiated delete (`DELETE /api/admin/users/{id}`)
+  now call `prune_orphaned_gardens()` (`backend/app/routers/_garden.py`) right after the
+  cascade, deleting any garden left with zero members. `done` 2026-07-02.
 - 🟡 **No HTTP security headers** — `frontend/nginx.conf` now sends `Content-Security-Policy`
   (scoped to self + Google Fonts + Open-Meteo + remote images), `X-Frame-Options: DENY`,
   `X-Content-Type-Options: nosniff`, and `Referrer-Policy` on the HTML responses. HSTS still

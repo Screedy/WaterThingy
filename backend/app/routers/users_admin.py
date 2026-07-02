@@ -16,6 +16,7 @@ from app.auth.deps import require_app_admin
 from app.core.email import smtp_test
 from app.db.session import get_db
 from app.models.user import User
+from app.routers._garden import prune_orphaned_gardens
 
 router = APIRouter(prefix="/admin", tags=["users-admin"])
 
@@ -95,7 +96,7 @@ def delete_user(user_id: uuid.UUID, user: User = Depends(require_app_admin), db:
         raise HTTPException(status_code=404, detail="User not found.")
     if target["role"] == "admin" and _admin_count(db) <= 1:
         raise HTTPException(status_code=400, detail="There must be at least one admin.")
-    # FK cascades remove garden memberships; gardens left member-less are pruned via the
-    # same accepted ceiling noted in auth/router.delete_account (security-backlog).
+    # FK cascade removes their garden memberships; prune any garden that leaves empty.
     db.execute(text("DELETE FROM app_user WHERE id = :u"), {"u": user_id})
+    prune_orphaned_gardens(db)
     db.commit()
