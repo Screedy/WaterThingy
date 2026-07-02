@@ -1,10 +1,10 @@
-from tests.conftest import _create_user, admin_client, login, viewer_client
+from tests.conftest import ADMIN_EMAIL, _create_user, admin_client, login, viewer_client
 
 
 def test_admin_lists_users(make_client):
     _create_user("listed@example.com", "pw-12345678")
     emails = [u["email"] for u in admin_client(make_client).get("/api/admin/users").json()]
-    assert "admin@waterthingy.local" in emails
+    assert ADMIN_EMAIL in emails
     assert "listed@example.com" in emails
 
 
@@ -22,7 +22,7 @@ def test_admin_changes_role(make_client):
 
 def test_admin_cannot_change_own_role(make_client):
     admin = admin_client(make_client)
-    me = next(u for u in admin.get("/api/admin/users").json() if u["email"] == "admin@waterthingy.local")
+    me = next(u for u in admin.get("/api/admin/users").json() if u["email"] == ADMIN_EMAIL)
     assert admin.patch(f"/api/admin/users/{me['id']}/role", json={"role": "user"}).status_code == 400
 
 

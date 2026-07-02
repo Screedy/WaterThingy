@@ -7,9 +7,9 @@ class UserRead(schemas.BaseUser[uuid.UUID]):
     """Public user representation. Never includes the password hash.
 
     ``email`` is widened from ``EmailStr`` to ``str``: this is an *output*
-    schema, so it should faithfully serialize whatever is already stored
-    (e.g. the seeded ``admin@waterthingy.local``, whose reserved ``.local``
-    TLD ``EmailStr`` would reject). Input validation still happens on
+    schema, so it should faithfully serialize whatever is already stored,
+    even a reserved-TLD address (``EmailStr`` rejects e.g. ``.local``/``.test``)
+    that predates stricter validation. Input validation still happens on
     ``UserCreate``.
     """
 

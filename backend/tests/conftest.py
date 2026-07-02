@@ -81,7 +81,7 @@ def make_client(_test_database):
 
 
 # Seeded admin + garden (db/init/02_seed.sql)
-ADMIN_EMAIL = "admin@waterthingy.local"
+ADMIN_EMAIL = "admin@waterthingy.dev"
 ADMIN_PASSWORD = "changeme"
 SEED_GARDEN = "0a000000-0000-4000-8000-000000000001"
 

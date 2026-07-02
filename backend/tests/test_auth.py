@@ -32,15 +32,12 @@ def test_me_requires_auth(client):
     assert res.status_code == 401
 
 
-def test_me_returns_user_and_serializes_local_email(client):
-    """/users/me works for the seeded admin — and tolerates the reserved .local TLD
-    (regression: EmailStr used to 500 on output)."""
+def test_me_returns_user(client):
     assert _login(client).status_code == 204  # TestClient stores the cookie
     res = client.get("/api/users/me")
     assert res.status_code == 200
     body = res.json()
     assert body["email"] == ADMIN_EMAIL
-    assert body["email"].endswith(".local")
     assert body["role"] == "admin"
 
 

@@ -75,7 +75,7 @@ docker compose up -d --build
 - App (SPA + API): http://localhost
 - API directly: http://localhost:8000 · Swagger: http://localhost:8000/docs
 
-Default dev login: **`admin@waterthingy.local` / `changeme`** (change before any real deployment).
+Default dev login: **`admin@waterthingy.dev` / `changeme`** (change before any real deployment).
 
 Stop with `docker compose down`. The schema + seed in `db/init/*.sql` load **only on first init
 of an empty volume** — to re-apply after editing them, reset with `docker compose down -v`

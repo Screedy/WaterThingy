@@ -36,7 +36,9 @@ Settings) are done. Backend CRUD exists (`/species`, `/containers`, `/soil-mixes
 ## Shared shell follow-ups
 - [x] Theme (dark mode) toggle — in the account menu, persisted to `wt-dark`.
 - [x] Garden name in the top bar — real, driven by `GET /api/gardens` + a working garden switcher.
-- [ ] Search box (top bar) — still a read-only placeholder; needs a backend search endpoint first.
+- [x] Search box (top bar) — client-side over plants/containers/soil mixes (no backend
+  endpoint needed); picking a result deep-links to that page with the item opened
+  (`?open=<id>`, read by each view). Fixed-width, centered in its own header grid column.
 
 ## Forms
 - [x] Enum `<select>`s from the DB CHECK lists (category, container_type, drainage, status, …) — wired
@@ -62,3 +64,7 @@ The `PlantsView` plant-detail popup shows real instance data, but these blocks a
 ## Later
 - [ ] Frontend tests (Vitest) — blocked locally by Node 25 / Vite-rolldown; run in Docker/CI.
 - [ ] Charts (uPlot/Chart.js) once sensor data exists (Phase 2+).
+- [ ] First-time setup page. Right now a fresh install ships with a hardcoded seed admin
+  (`admin@waterthingy.dev` / `changeme` from `db/init/02_seed.sql`) — fine for dev, not for
+  a real deployment. A setup flow (shown when no admin exists / on first boot) would let the
+  real owner set their own email + password + server name, replacing the seed.

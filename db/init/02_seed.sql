@@ -39,7 +39,7 @@ ON CONFLICT (id) DO NOTHING;
 --   via the app) before any non-local deployment.
 -- ----------------------------------------------------------------------------
 INSERT INTO app_user (id, display_name, email, password_hash, role, is_active) VALUES
-  ('17000000-0000-4000-8000-000000000001', 'Admin', 'admin@waterthingy.local',
+  ('17000000-0000-4000-8000-000000000001', 'Admin', 'admin@waterthingy.dev',
    '$2b$12$NLLuQZrLxBWZvIpx7e9pTuQCUWt1ERbWjR8RvNioliNi1hPXNYhPe', 'admin', true)
 ON CONFLICT (id) DO NOTHING;
 

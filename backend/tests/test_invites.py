@@ -1,4 +1,4 @@
-from tests.conftest import admin_client, login, viewer_client
+from tests.conftest import ADMIN_EMAIL, admin_client, login, viewer_client
 
 
 def _capture_emails(monkeypatch):
@@ -40,7 +40,7 @@ def test_create_invite_emails_new_address(make_client, monkeypatch):
 def test_invite_existing_email_conflicts(make_client, monkeypatch):
     _capture_emails(monkeypatch)
     res = admin_client(make_client).post(
-        "/api/invites", json={"email": "admin@waterthingy.local", "role": "user"}
+        "/api/invites", json={"email": ADMIN_EMAIL, "role": "user"}
     )
     assert res.status_code == 409
 
