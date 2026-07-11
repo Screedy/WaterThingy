@@ -287,6 +287,11 @@ function gotoSpecies(id) {
   window.scrollTo?.({ top: 0, behavior: 'smooth' })
 }
 
+function gotoContainer(id) {
+  showPlant.value = false
+  router.push({ name: 'pots', query: { open: id } })
+}
+
 // inline-edit notes (NotesBox) — patch just the notes field
 async function savePlantNotes(v) {
   if (!plantDetail.value) return
@@ -963,9 +968,9 @@ function careRows(cp) {
             <div v-if="potMeta(plantDetail.container)" class="pd-pot-s">{{ potMeta(plantDetail.container) }}</div>
             <div v-if="plantDetail.container.soil_mix" class="pd-pot-s">{{ plantDetail.container.soil_mix.name }}</div>
           </div>
-          <!-- ponytail: MOCK links — no Pots page / zone wiring yet (see docs/frontend-todo.md). -->
+          <!-- ponytail: Zone link stays MOCK — watering_zone_id isn't exposed yet (see docs/frontend-todo.md). -->
           <div class="pd-pot-links">
-            <span class="pd-pot-link is-mock" :title="t('plants.comingSoon')">{{ t('plants.openContainers') }} →</span>
+            <button type="button" class="pd-pot-link" @click="gotoContainer(plantDetail.container.id)">{{ t('plants.openContainers') }} →</button>
             <span class="pd-pot-link is-mock" :title="t('plants.comingSoon')">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3 7l9 5 9-5-9-5zM3 12l9 5 9-5M3 17l9 5 9-5" /></svg>
               {{ t('plants.zone') }} →

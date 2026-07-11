@@ -53,7 +53,8 @@ The `PlantsView` plant-detail popup shows real instance data, but these blocks a
   demo values. Needs the sensor layer: `sensor` + `sensor_reading` tables exist in SQL but have no
   models/endpoints. Wire `GET /api/plants/{id}` (or a readings endpoint) → real readings; the target band
   comes from the container's `watering_zone` (`target_moisture_min/max_percent`, already seeded).
-- [ ] **"Open in Containers →"** link — the Pots page now exists; just needs wiring to deep-link to it.
+- [x] **"Open in Containers →"** link — deep-links to `/pots?open=<container-id>` (same
+  mechanism as the top-bar search), which opens and scrolls to the container.
 - [ ] **"Zone →"** link — `container.watering_zone_id` isn't exposed; add zone (number + name) to
   `ContainerSummary`/a join, then deep-link to the zone.
 - [ ] Per-plant **photo** ("Add photo") — `image_url` lives on the species, not the instance; no instance

@@ -413,14 +413,15 @@
 .pd-pot-main { min-width: 0; flex: 1; }
 .pd-pot-n { font-size: 15px; font-weight: 800; letter-spacing: -.2px; }
 .pd-pot-s { font-size: 12px; font-weight: 600; color: var(--text-3); margin-top: 3px; }
-/* mock right-side links (not wired) */
+/* right-side links (one real, one still mock — see docs/frontend-todo.md) */
 .pd-pot-links { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; flex: 0 0 auto; }
 .pd-pot-link {
-  display: inline-flex; align-items: center; gap: 7px; cursor: not-allowed;
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
   font-size: 13px; font-weight: 700; color: var(--accent-700); white-space: nowrap;
+  background: none; border: none; padding: 0; font-family: inherit;
 }
 .wt-app.is-dark .pd-pot-link { color: var(--accent); }
-.pd-pot-link.is-mock { opacity: .85; }
+.pd-pot-link.is-mock { opacity: .85; cursor: not-allowed; }
 .pd-pot-link svg { flex: 0 0 auto; }
 
 /* MOCK pot-conditions panel */
