@@ -10,7 +10,8 @@ from app.auth.users import UserManager, get_user_manager
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
-from app.routers._garden import prune_orphaned_gardens
+from app.routers._garden import gardens_left_ownerless_by, prune_orphaned_gardens
+from app.routers.users_admin import admin_count
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -73,7 +74,16 @@ async def delete_account(
     user's garden memberships; user_manager.delete() commits that on its own (separate
     async session), so any garden left with zero members can then be pruned via a normal
     sync session.
+
+    Refused for the last admin (nobody could manage the server) and while the user is the
+    only owner of a garden other people use (ownership has to be transferred first).
     """
+    if user.role == "admin" and admin_count(db) <= 1:
+        raise HTTPException(status_code=400, detail="There must be at least one admin.")
+    owned = gardens_left_ownerless_by(db, user.id)
+    if owned:
+        names = ", ".join(g.name for g in owned)
+        raise HTTPException(status_code=409, detail=f"Transfer ownership first: {names}")
     await user_manager.delete(user)
     prune_orphaned_gardens(db)
     db.commit()

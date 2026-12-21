@@ -7,6 +7,7 @@ import { toast } from '@/lib/toast'
 import { apiMessage } from '@/lib/errors'
 import { initials as toInitials } from '@/lib/format'
 import { useAuthStore } from '@/stores/auth'
+import { useGardenStore } from '@/stores/garden'
 import { languages, setLocale } from '@/i18n'
 import ConfirmDialog from './ConfirmDialog.vue'
 import SelectInput from './SelectInput.vue'
@@ -19,12 +20,14 @@ const emit = defineEmits(['close', 'saved'])
 const { t, locale } = useI18n()
 const router = useRouter()
 const auth = useAuthStore()
+const gardenStore = useGardenStore()
+const isAppAdmin = computed(() => auth.user?.role === 'admin')
 
 // Every nested popup below (ConfirmDialogs, NewGardenModal) is its own component and
 // handles its own Escape — skip closing Settings itself while one is open, or Escape
 // would cascade-close both at once.
 useEscToClose(() => {
-  if (delTarget.value || gmRemoveTarget.value || showNewGarden.value ||
+  if (delTarget.value || gmRemoveTarget.value || transferTarget.value || showNewGarden.value ||
       dangerConfirm.value || umRemoveTarget.value || revokeTarget.value) return
   emit('close')
 })
@@ -50,6 +53,8 @@ const timezones = (() => {
 const form = ref({ server_name: '', garden_name: '', timezone: 'UTC', weather_location: '', language: locale.value })
 const loading = ref(true)
 const saving = ref(false)
+// Mirrors the backend: the server name is for admins, garden fields for its owner (or an admin).
+const canEditGarden = computed(() => isAppAdmin.value || gardenStore.activeGarden?.my_role === 'owner')
 
 onMounted(async () => {
   try {
@@ -69,8 +74,8 @@ onMounted(async () => {
 async function save() {
   saving.value = true
   try {
-    await api.patch('/settings/general', {
-      server_name: form.value.server_name || null,
+    if (canEditGarden.value) await api.patch('/settings/general', {
+      ...(isAppAdmin.value && { server_name: form.value.server_name || null }),
       garden_name: form.value.garden_name || null,
       timezone: form.value.timezone || null,
       weather_location: form.value.weather_location.trim() || null,
@@ -96,6 +101,7 @@ const gardensLoading = ref(false)
 const delTarget = ref(null)
 const memberDraft = ref({})      // garden_id -> { email, role }
 const gmRemoveTarget = ref(null) // { g, m } pending member removal
+const transferTarget = ref(null) // { g, m } pending ownership transfer
 const showNewGarden = ref(false)
 
 async function loadGardens() {
@@ -138,6 +144,17 @@ async function setGardenMemberRole(g, m, role) {
   try {
     await api.patch(`/gardens/${g.id}/members/${m.user_id}`, { role })
     m.role = role
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'gardens.memberError'))
+  }
+}
+async function confirmTransfer() {
+  const { g, m } = transferTarget.value
+  transferTarget.value = null
+  try {
+    await api.patch(`/gardens/${g.id}/members/${m.user_id}`, { role: 'owner' })
+    await loadGardens()
+    emit('saved') // my own role changed — AppLayout refreshes the garden store
   } catch (e) {
     toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'gardens.memberError'))
   }
@@ -206,7 +223,7 @@ const dangerConfirm = ref(null) // { title, text, label, run }
 
 async function runDanger() {
   dangerBusy.value = true
-  try { await dangerConfirm.value.run() } finally { dangerBusy.value = false }
+  try { await dangerConfirm.value.run() } finally { dangerBusy.value = false; dangerConfirm.value = null }
 }
 function askDeleteAccount() {
   dangerConfirm.value = {
@@ -222,7 +239,7 @@ async function deleteAccount() {
     auth.user = null
     router.replace({ name: 'login' })
   } catch (e) {
-    toast(apiMessage(e, { 403: 'edit.errNoPermission' }, 'danger.accountError'))
+    toast(apiMessage(e, { 400: 'usersMgmt.roleGuard', 409: 'danger.transferFirst' }, 'danger.accountError'))
   }
 }
 
@@ -250,7 +267,6 @@ function joinedAgo(iso) {
 }
 
 // --- users management (app-level — admin only) ---
-const isAppAdmin = computed(() => auth.user?.role === 'admin')
 const appUsers = ref([])
 const appInvites = ref([])
 const umLoading = ref(false)
@@ -298,7 +314,8 @@ async function sendInvite() {
   inviteBusy.value = true
   try {
     const inv = await api.post('/invites', { email, role: inviteRole.value })
-    appInvites.value.unshift(inv)
+    // a new invite replaces an expired one for the same address
+    appInvites.value = [inv, ...appInvites.value.filter((x) => x.email !== inv.email)]
     inviteEmail.value = ''
     inviteRole.value = 'user'
     toast(t('usersMgmt.inviteSent'), { type: 'success' })
@@ -377,24 +394,24 @@ onMounted(loadUsersMgmt)
             <div class="wt-grid">
               <div class="set-field">
                 <label class="set-label">{{ t('settings.serverName') }}</label>
-                <input v-model="form.server_name" class="wt-input" />
+                <input v-model="form.server_name" class="wt-input" :disabled="!isAppAdmin" />
                 <div class="set-help">{{ t('settings.serverNameHelp') }}</div>
               </div>
               <div class="set-field">
                 <label class="set-label">{{ t('settings.gardenName') }}</label>
-                <input v-model="form.garden_name" class="wt-input" />
+                <input v-model="form.garden_name" class="wt-input" :disabled="!canEditGarden" />
                 <div class="set-help">{{ t('settings.gardenNameHelp') }}</div>
               </div>
               <div class="set-field">
                 <label class="set-label">{{ t('settings.timezone') }}</label>
-                <SelectInput v-model="form.timezone" class="wt-input">
+                <SelectInput v-model="form.timezone" class="wt-input" :disabled="!canEditGarden">
                   <option v-for="tz in timezones" :key="tz" :value="tz">{{ tz }}</option>
                 </SelectInput>
                 <div class="set-help">{{ t('settings.timezoneHelp') }}</div>
               </div>
               <div class="set-field">
                 <label class="set-label">{{ t('settings.weatherLocation') }}</label>
-                <input v-model="form.weather_location" class="wt-input" :placeholder="t('settings.weatherLocationPlaceholder')" />
+                <input v-model="form.weather_location" class="wt-input" :disabled="!canEditGarden" :placeholder="t('settings.weatherLocationPlaceholder')" />
                 <div class="set-help">{{ t('settings.weatherLocationHelp') }}</div>
               </div>
               <div class="set-field">
@@ -497,6 +514,7 @@ onMounted(loadUsersMgmt)
                     <div v-else-if="canManageGarden(g)" class="ua-roles wt-seg">
                       <button type="button" :class="{ 'is-on': m.role === 'viewer' }" @click="setGardenMemberRole(g, m, 'viewer')">{{ t('gardens.roleViewer') }}</button>
                       <button type="button" :class="{ 'is-on': m.role === 'editor' }" @click="setGardenMemberRole(g, m, 'editor')">{{ t('gardens.roleEditor') }}</button>
+                      <button type="button" @click="transferTarget = { g, m }">{{ t('gardens.roleOwner') }}</button>
                     </div>
                     <span v-else class="ua-rolepill">{{ t('gardens.role' + (m.role.charAt(0).toUpperCase() + m.role.slice(1))) }}</span>
                     <button v-if="canManageGarden(g) && m.role !== 'owner'" type="button" class="ua-remove" @click="gmRemoveTarget = { g, m }">{{ t('gardens.remove') }}</button>
@@ -612,6 +630,12 @@ onMounted(loadUsersMgmt)
     @confirm="confirmDeleteGarden" @cancel="delTarget = null" />
 
   <NewGardenModal v-if="showNewGarden" @created="onGardenCreated" @close="showNewGarden = false" />
+
+  <ConfirmDialog v-if="transferTarget" icon="user"
+    :title="t('gardens.transferTitle')"
+    :text="t('gardens.transferText', { name: transferTarget.m.display_name || transferTarget.m.email, garden: transferTarget.g.name })"
+    :confirm-label="t('gardens.transfer')"
+    @confirm="confirmTransfer" @cancel="transferTarget = null" />
 
   <ConfirmDialog v-if="gmRemoveTarget"
     :title="t('gardens.removeTitle')"

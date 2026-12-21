@@ -6,7 +6,6 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '@/stores/auth'
 import { useGardenStore } from '@/stores/garden'
 import { api } from '@/lib/api'
-import { toasts, dismiss } from '@/lib/toast'
 import { fetchWeather, wmo } from '@/lib/weather'
 import { initials as toInitials } from '@/lib/format'
 import { useEscToClose } from '@/lib/useEscToClose'
@@ -31,8 +30,12 @@ const garden = computed(() => activeGarden.value?.name || 'WaterThing')
 // authed page, so it's the single place that needs to own the title while logged in).
 watch(garden, (name) => { document.title = name }, { immediate: true })
 
+// Pages mount once the active garden is known; otherwise the :key change below would mount
+// them twice and drop a ?open= deep link.
+const gardensReady = ref(false)
 async function loadGardens() {
   await gardenStore.load()
+  gardensReady.value = true
   loadWeather()
 }
 function selectGarden(id) {
@@ -123,10 +126,9 @@ watch(menu, (open) => {
 onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 
 // --- global search — client-side over already-fetched garden data (plants/containers/soil
-// mixes are small per-garden lists; no new backend endpoint needed). Fetched once on first
-// focus, then filtered reactively as the query changes. ---
+// mixes are small per-garden lists; no new backend endpoint needed). Fetched on every
+// focus, so new items show up, then filtered reactively as the query changes. ---
 const searchQuery = ref('')
-const searchLoaded = ref(false)
 const searchPlants = ref([])
 const searchContainers = ref([])
 const searchMixes = ref([])
@@ -143,17 +145,22 @@ function onSearchBlur() {
   if (menu.value === 'search') menu.value = null
 }
 async function openSearchLoad() {
-  if (searchLoaded.value) return
-  searchLoaded.value = true
+  const gardenId = activeGarden.value?.id
   try {
     const [plants, containers, mixes] = await Promise.all([
       api.get('/plants'), api.get('/containers'), api.get('/soil-mixes'),
     ])
+    if (gardenId !== activeGarden.value?.id) return // switched gardens meanwhile
     searchPlants.value = plants
     searchContainers.value = containers
     searchMixes.value = mixes
-  } catch { searchLoaded.value = false }
+  } catch { /* keep the previous results; retried on next focus */ }
 }
+watch(() => activeGarden.value?.id, () => {
+  searchPlants.value = []
+  searchContainers.value = []
+  searchMixes.value = []
+})
 
 const searchResults = computed(() => {
   const q = searchQuery.value.trim().toLowerCase()
@@ -356,16 +363,8 @@ async function logout() {
       </header>
 
       <main class="wt-content">
-        <RouterView :key="activeGarden?.id" />
+        <RouterView v-if="gardensReady" :key="activeGarden?.id" />
       </main>
-    </div>
-
-    <!-- Toast notifications (top-center) -->
-    <div class="wt-toasts">
-      <div v-for="toastItem in toasts" :key="toastItem.id" class="wt-toast" :class="toastItem.type">
-        <span class="wt-toast-msg">{{ toastItem.message }}</span>
-        <button type="button" class="wt-toast-x" :title="t('common.dismiss')" @click="dismiss(toastItem.id)">×</button>
-      </div>
     </div>
 
     <SettingsModal v-if="showSettings" @close="showSettings = false" @saved="loadGardens" />

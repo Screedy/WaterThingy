@@ -35,7 +35,10 @@ def _get(path: str, params: dict) -> dict:
         )
         resp.raise_for_status()
     except httpx.HTTPError as exc:  # network error, timeout, non-2xx
-        raise TrefleError(f"Trefle request failed: {exc}") from exc
+        # Never include str(exc): it holds the full URL, API key included.
+        reason = (f"HTTP {exc.response.status_code}" if isinstance(exc, httpx.HTTPStatusError)
+                  else type(exc).__name__)
+        raise TrefleError(f"Trefle request failed: {reason}") from exc
     return resp.json()
 
 

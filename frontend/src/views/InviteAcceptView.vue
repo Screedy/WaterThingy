@@ -65,7 +65,7 @@ async function accept() {
         <div class="iv-title">{{ t('invite.title') }}</div>
         <div class="iv-sub">{{ t('invite.sub') }}</div>
 
-        <label class="iv-label">{{ t('usersAccess.emailLabel') }}</label>
+        <label class="iv-label">{{ t('usersMgmt.emailLabel') }}</label>
         <input class="iv-input" :value="invite.email" disabled />
 
         <label class="iv-label">{{ t('invite.displayName') }}</label>

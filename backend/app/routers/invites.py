@@ -61,6 +61,9 @@ def create_invite(payload: InviteCreate, user: User = Depends(require_app_admin)
         raise HTTPException(status_code=400, detail="Email is required.")
     if db.execute(text("SELECT 1 FROM app_user WHERE lower(email) = :e"), {"e": email}).first():
         raise HTTPException(status_code=409, detail="An account with that email already exists.")
+    # An expired invite must not block a new one.
+    db.execute(text("UPDATE invite SET status = 'expired' "
+                    "WHERE lower(email) = :e AND status = 'pending' AND expires_at < now()"), {"e": email})
     if db.execute(text("SELECT 1 FROM invite WHERE lower(email) = :e AND status = 'pending'"),
                   {"e": email}).first():
         raise HTTPException(status_code=409, detail="An invite is already pending for that email.")

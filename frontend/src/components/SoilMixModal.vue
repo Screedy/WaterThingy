@@ -76,7 +76,7 @@ async function save() {
       : await api.post('/soil-mixes', body)
     emit('saved', saved)
   } catch (e) {
-    error.value = apiMessage(e, { 403: 'pots.noPermission' }, 'soil.saveError')
+    error.value = apiMessage(e, { 403: 'pots.noPermission', 409: 'soil.nameTaken' }, 'soil.saveError')
   } finally {
     saving.value = false
   }

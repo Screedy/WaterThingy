@@ -3,6 +3,10 @@
 
 const BASE = '/api'
 
+// Called on any 401 (session ended). Set in main.js, since the auth store imports this file.
+let onUnauthorized = () => {}
+export function setOnUnauthorized(fn) { onUnauthorized = fn }
+
 async function request(path, { method = 'GET', body, form } = {}) {
   const opts = { method, credentials: 'include', headers: {} }
 
@@ -27,6 +31,7 @@ async function request(path, { method = 'GET', body, form } = {}) {
   }
 
   if (!res.ok) {
+    if (res.status === 401) onUnauthorized()
     const detail = data?.detail
     const message = typeof detail === 'string' ? detail : 'Request failed'
     throw Object.assign(new Error(message), { status: res.status, detail })

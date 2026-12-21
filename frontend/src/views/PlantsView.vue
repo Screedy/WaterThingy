@@ -22,7 +22,7 @@ const router = useRouter()
 // (don't close mid-save). showConfirm is its own ConfirmDialog (handles its own Escape) —
 // skip while it's open so Escape doesn't also close showEdit underneath it.
 useEscToClose(() => {
-  if (showConfirm.value) return
+  if (showConfirm.value || showPlantDelete.value) return
   if (showPlantEdit.value) { if (!plantSaving.value) showPlantEdit.value = false; return }
   if (showPlant.value) { showPlant.value = false; return }
   if (showImport.value) { closeImport(); return }
@@ -32,6 +32,7 @@ useEscToClose(() => {
 
 const species = ref([])
 const counts = ref({}) // species_id -> total plants (sum of instance quantity)
+const plantsError = ref('')
 const plants = ref([]) // PlantInstance list (the "My plants" section)
 const containers = ref([]) // pots, for the add-plant pot picker
 const selectedId = ref(null)
@@ -108,11 +109,12 @@ async function loadPlants() {
   try {
     const list = await api.get('/plants')
     plants.value = list
+    plantsError.value = ''
     const map = {}
     for (const p of list) map[p.species.id] = (map[p.species.id] || 0) + (p.quantity || 0)
     counts.value = map
   } catch {
-    /* best-effort: section just shows empty */
+    plantsError.value = t('plants.couldNotLoad')
   }
 }
 
@@ -370,6 +372,22 @@ async function savePlantEdit() {
     showPlantEdit.value = false
   } catch (e) {
     plantEditError.value = apiMessage(e, { 403: 'edit.errNoPermission' }, 'plants.editError')
+  } finally {
+    plantSaving.value = false
+  }
+}
+
+const showPlantDelete = ref(false)
+async function deletePlant() {
+  showPlantDelete.value = false
+  plantSaving.value = true
+  try {
+    await api.del(`/plants/${plantDetail.value.id}`)
+    showPlantEdit.value = false
+    showPlant.value = false
+    await loadPlants()
+  } catch (e) {
+    toast(apiMessage(e, { 403: 'edit.deleteNoPermission' }, 'plants.deleteError'))
   } finally {
     plantSaving.value = false
   }
@@ -773,7 +791,7 @@ function careRows(cp) {
         </div>
       </div>
     </div>
-    <div v-else class="sp-msg">{{ t('plants.empty') }}</div>
+    <div v-else class="sp-msg">{{ plantsError || t('plants.empty') }}</div>
   </div>
 
   <!-- Add-plant wizard (step 1: choose species · step 2: details + container) -->
@@ -1073,6 +1091,7 @@ function careRows(cp) {
       </div>
 
       <div class="imp-foot">
+        <button type="button" class="wt-btn danger" :disabled="plantSaving" @click="showPlantDelete = true">{{ t('common.delete') }}</button>
         <div class="sp-spacer"></div>
         <button type="button" class="wt-btn ghost" @click="showPlantEdit = false">{{ t('common.cancel') }}</button>
         <button type="button" class="wt-btn primary" :disabled="plantSaving" @click="savePlantEdit">
@@ -1294,6 +1313,13 @@ function careRows(cp) {
       </div>
     </div>
   </div>
+
+  <!-- Delete plant confirmation -->
+  <ConfirmDialog v-if="showPlantDelete"
+    :title="t('plants.deleteTitle')"
+    :text="t('plants.deleteText', { name: plantDetail?.name || plantDetail?.species.common_name })"
+    :confirm-label="t('common.delete')"
+    @confirm="deletePlant" @cancel="showPlantDelete = false" />
 
   <!-- Delete confirmation -->
   <ConfirmDialog v-if="showConfirm"
