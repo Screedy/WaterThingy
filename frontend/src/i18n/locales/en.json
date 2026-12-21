@@ -31,6 +31,7 @@
   },
   "search": { "placeholder": "Search plants, pots, soil mixes…", "noMatches": "No matches." },
   "danger": {
+    "transferFirst": "You own a garden that other people use. Make one of them its owner under Gardens first.",
     "clearSensors": "Clear all sensor history",
     "clearSensorsDesc": "Deletes all sensor readings. Zones, plants and devices remain intact.",
     "deleteAccount": "Delete account",
@@ -56,6 +57,9 @@
     "roles": { "admin": "Admin", "user": "User" }
   },
   "gardens": {
+    "transfer": "Transfer",
+    "transferTitle": "Transfer ownership?",
+    "transferText": "{name} will become the owner of “{garden}”. The current owner becomes an editor.",
     "addGarden": "Add garden",
     "delete": "Delete",
     "deleteTitle": "Delete garden?",
@@ -159,6 +163,7 @@
     "typeDesc": { "balcony": "Railing or terrace", "allotment": "Plot or outdoor bed", "indoor": "Shelf or windowsill", "rooftop": "Terrace or flat roof", "greenhouse": "Glass or polytunnel", "back_garden": "Ground-level outdoor" }
   },
   "login": {
+    "errServer": "The server isn’t responding properly. Please try again shortly.",
     "signIn": "Sign in",
     "welcome": "Welcome back — good to see you.",
     "email": "Email",
@@ -202,6 +207,10 @@
     "couldNotLoadDetail": "Could not load this species."
   },
   "plants": {
+    "couldNotLoad": "Could not load plants.",
+    "deleteTitle": "Delete plant?",
+    "deleteText": "“{name}” will be permanently removed. This can’t be undone.",
+    "deleteError": "Could not delete plant.",
     "title": "My plants",
     "addPlant": "Add plant",
     "adding": "Adding…",
@@ -252,6 +261,8 @@
     "caption": { "condition": "worst first", "moisture": "driest first", "name": "A–Z", "species": "A–Z" }
   },
   "pots": {
+    "deleteTitle": "Delete container?",
+    "deleteText": "“{name}” will be permanently removed. Its plants are kept without a container.",
     "addContainer": "Add container",
     "couldNotLoad": "Could not load containers.",
     "noContainers": "No containers yet — add your first.",
@@ -341,6 +352,7 @@
     }
   },
   "soil": {
+    "nameTaken": "A soil mix with that name already exists.",
     "newTitle": "Add soil mix",
     "editTitle": "Edit soil mix",
     "step1": "Step 1 of 2 — Mix basics",

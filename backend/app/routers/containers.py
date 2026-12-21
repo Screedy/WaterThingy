@@ -1,7 +1,7 @@
 import uuid
 
-from fastapi import APIRouter, Depends, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session, selectinload
 
 from app.auth.deps import current_active_user, current_garden_id, require_garden_writer
@@ -16,6 +16,14 @@ router = APIRouter(prefix="/containers", tags=["containers"])
 def _load_in_garden(db: Session, container_id: uuid.UUID, garden: uuid.UUID) -> Container:
     return get_in_garden(db, Container, container_id, garden, "Container",
                          options=(selectinload(Container.soil_mix),))
+
+
+def _require_location(db: Session, location_id: uuid.UUID | None, garden: uuid.UUID) -> None:
+    # Raw SQL because `location` has no ORM model yet (see require_fk_in_garden otherwise).
+    if location_id and not db.execute(
+        text("SELECT 1 FROM location WHERE id = :i AND garden_id = :g"), {"i": location_id, "g": garden}
+    ).first():
+        raise HTTPException(status_code=400, detail="location_id does not exist in this garden")
 
 
 @router.get("", response_model=list[ContainerOut], dependencies=[Depends(current_active_user)])
@@ -38,6 +46,7 @@ def create_container(payload: ContainerCreate, garden: uuid.UUID = Depends(requi
     data = payload.model_dump()
     data.pop("garden_id", None)  # garden comes from the active-garden header, not the body
     require_fk_in_garden(db, SoilMix, data.get("soil_mix_id"), garden, "soil_mix_id")
+    _require_location(db, data.get("location_id"), garden)
 
     obj = Container(garden_id=garden, **data)
     db.add(obj)
@@ -53,6 +62,7 @@ def update_container(container_id: uuid.UUID, payload: ContainerUpdate,
     updates = payload.model_dump(exclude_unset=True)
     if "soil_mix_id" in updates:
         require_fk_in_garden(db, SoilMix, updates["soil_mix_id"], garden, "soil_mix_id")
+    _require_location(db, updates.get("location_id"), garden)
     for key, value in updates.items():
         setattr(obj, key, value)
     db.commit()

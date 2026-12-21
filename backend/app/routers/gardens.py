@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.auth.deps import current_active_user, garden_role
 from app.db.session import get_db
 from app.models.user import User
+from app.routers._garden import require_timezone
 
 router = APIRouter(prefix="/gardens", tags=["gardens"])
 
@@ -39,7 +40,7 @@ class MemberOut(BaseModel):
 
 
 class MemberRoleUpdate(BaseModel):
-    role: str  # 'editor' | 'viewer' (owner is not assignable here)
+    role: str  # 'editor' | 'viewer' | 'owner' (= transfer ownership)
 
 
 class MemberAdd(BaseModel):
@@ -78,6 +79,7 @@ def list_gardens(user: User = Depends(current_active_user), db: Session = Depend
 
 @router.post("", response_model=GardenOut, status_code=status.HTTP_201_CREATED)
 def create_garden(payload: GardenCreate, user: User = Depends(current_active_user), db: Session = Depends(get_db)):
+    require_timezone(db, payload.timezone)
     row = db.execute(
         text(
             "INSERT INTO garden (name, garden_type, description, timezone, weather_location) "
@@ -158,11 +160,11 @@ def add_member(garden_id: uuid.UUID, payload: MemberAdd,
 @router.patch("/{garden_id}/members/{member_id}", response_model=MemberOut)
 def set_member_role(garden_id: uuid.UUID, member_id: uuid.UUID, payload: MemberRoleUpdate,
                     user: User = Depends(current_active_user), db: Session = Depends(get_db)):
-    """Change a member's per-garden role (owner only). Only editor/viewer are assignable —
-    the owner role can't be granted or revoked here."""
+    """Change a member's per-garden role (owner only). Assigning 'owner' transfers the
+    garden: the previous owner becomes an editor, so there is always exactly one."""
     _require_owner(db, garden_id, user)
-    if payload.role not in ("editor", "viewer"):
-        raise HTTPException(status_code=400, detail="Role must be 'editor' or 'viewer'.")
+    if payload.role not in ("owner", "editor", "viewer"):
+        raise HTTPException(status_code=400, detail="Role must be 'owner', 'editor' or 'viewer'.")
     if garden_role(db, garden_id, member_id) == "owner":
         raise HTTPException(status_code=400, detail="Can't change the owner's role.")
     row = db.execute(
@@ -174,6 +176,12 @@ def set_member_role(garden_id: uuid.UUID, member_id: uuid.UUID, payload: MemberR
     ).first()
     if not row:
         raise HTTPException(status_code=404, detail="Member not found.")
+    if payload.role == "owner":
+        db.execute(
+            text("UPDATE garden_member SET role = 'editor' "
+                 "WHERE garden_id = :g AND user_id <> :u AND role = 'owner'"),
+            {"g": garden_id, "u": member_id},
+        )
     db.commit()
     target = db.execute(
         text("SELECT id AS user_id, email, display_name FROM app_user WHERE id = :u"),

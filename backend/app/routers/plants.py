@@ -71,6 +71,7 @@ def update_plant(plant_id: uuid.UUID, payload: PlantInstanceUpdate,
     for key, value in updates.items():
         setattr(obj, key, value)
     db.commit()
+    db.expire(obj)  # sessions keep stale state after commit; reload the pot + updated_at
     return _load_detail(db, obj.id, garden)
 
 

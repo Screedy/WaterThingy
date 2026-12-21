@@ -591,29 +591,6 @@ button.wt-navitem {
   overflow: auto;
 }
 
-/* ---------- Toasts ---------- */
-.wt-toasts {
-  position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
-  z-index: 200; display: flex; flex-direction: column; gap: 8px;
-  width: max-content; max-width: 90vw; pointer-events: none;
-}
-.wt-toast {
-  pointer-events: auto;
-  display: flex; align-items: center; gap: 12px;
-  padding: 11px 11px 11px 16px; border-radius: var(--r-md);
-  box-shadow: var(--shadow-lg); font-size: 13px; font-weight: 700;
-  animation: wt-toast-in .2s ease;
-}
-.wt-toast.error { background: var(--danger); color: #fff; }
-.wt-toast.success { background: var(--accent); color: #04130d; }
-.wt-toast-x {
-  flex: 0 0 auto; width: 24px; height: 24px; border: none; border-radius: 7px;
-  background: rgba(255, 255, 255, .2); color: inherit;
-  font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center;
-}
-.wt-toast-x:hover { background: rgba(255, 255, 255, .35); }
-@keyframes wt-toast-in { from { opacity: 0; transform: translateY(-10px); } }
-
 @media (max-width: 720px) {
   .wt-app {
     grid-template-columns: 72px 1fr;

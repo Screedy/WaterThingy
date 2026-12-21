@@ -6,7 +6,7 @@ defineProps({
   title: { type: String, required: true },
   text: { type: String, default: '' },
   confirmLabel: { type: String, required: true },
-  icon: { type: String, default: 'trash' }, // 'trash' | 'x'
+  icon: { type: String, default: 'trash' }, // 'trash' | 'x' | 'user'
   busy: { type: Boolean, default: false },
 })
 const emit = defineEmits(['confirm', 'cancel'])
@@ -17,6 +17,7 @@ useEscToClose(() => emit('cancel'))
 const ICONS = {
   trash: 'M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6',
   x: 'M6 6l12 12M18 6L6 18',
+  user: 'M20 21a8 8 0 0 0-16 0M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
 }
 </script>
 

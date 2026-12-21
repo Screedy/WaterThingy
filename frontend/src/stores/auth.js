@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import { api } from '@/lib/api'
+import { toast } from '@/lib/toast'
 import { i18n } from '@/i18n'
 
 // Maps fastapi-users error codes to user-facing copy. Always generic for bad
@@ -24,8 +25,10 @@ export const useAuthStore = defineStore('auth', () => {
   async function fetchMe() {
     try {
       user.value = await api.get('/users/me')
-    } catch {
-      user.value = null
+    } catch (err) {
+      // Only a 401 means "signed out"; anything else is the server failing, so say so.
+      if (err.status === 401) user.value = null
+      else toast(i18n.global.t('login.errServer'))
     } finally {
       ready.value = true
     }

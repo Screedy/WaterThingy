@@ -83,16 +83,12 @@ _Last updated: 2026-07-02_
   state-changing requests.
 - **Fix:** if cross-site contexts are ever introduced, add CSRF tokens.
 
-### 🟡 `fetchMe` masks server errors as "logged out"
-- **Status:** `open` (minor)
-- `frontend/src/stores/auth.js` treats any `/users/me` failure (incl. 500) as
-  unauthenticated, hiding backend errors.
-- **Fix:** distinguish 401 from 5xx and surface unexpected errors.
-
 ### 🟡 No automated tests for the auth flow
 - **Status:** `open`
 - Login, remember-me, rate limiting, and route guards are only manually verified.
-- **Fix:** add backend tests (login/logout/me, lifetimes) and a frontend guard test.
+- **Update 2026-12-22:** the backend flow is covered by pytest; the nginx rate limit and the
+  frontend route guard still are not.
+- **Fix:** add a frontend guard test.
 
 ### 🟡 `JWT_SECRET` provisioning for deploys
 - **Status:** `open`
@@ -104,6 +100,18 @@ _Last updated: 2026-07-02_
 
 ## Resolved
 
+- 🟠 **Postgres and the API were open to the local network** — both ports are now published on
+  `127.0.0.1` only (`docker-compose.yml`), so port 8000 can't be used to skip the nginx login
+  rate limit. Other apps reach the API through nginx at `/api`. `done` 2026-12-22.
+- 🟠 **Trefle API key in error responses** — errors now carry only the HTTP status or error type
+  (`backend/app/integrations/trefle.py`). `done` 2026-12-22.
+- 🟠 **Last admin could delete their own account; gardens could lose their owner** —
+  self-delete is refused for the last admin and for the only owner of a shared garden. Ownership
+  can be transferred in Settings → Gardens. When an admin removes an owner, that admin takes over
+  the garden. `done` 2026-12-22.
+- 🟡 **Any garden owner could rename the server** — now app admins only. `done` 2026-12-22.
+- 🟡 **`fetchMe` masked server errors as "logged out"** — only a 401 signs the user out; other
+  failures show a message. `done` 2026-12-22.
 - 🟠 **Password reset was a dead end** — `UserManager.on_after_forgot_password`
   (`backend/app/auth/users.py`) now emails the reset link via `send_or_raise` (failures are
   logged, never raised, so a bad SMTP config can't leak account existence through a 500).

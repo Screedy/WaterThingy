@@ -51,3 +51,4 @@ backend/app/schemas/__pycache__
 backend/tests/__pycache__
 CLAUDE.md
 backend/app/integrations/__pycache__
+graphify-out

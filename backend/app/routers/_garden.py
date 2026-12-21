@@ -38,6 +38,24 @@ def require_fk_in_garden(db: Session, model, id_, garden, name: str) -> None:
         raise HTTPException(status_code=400, detail=f"{name} does not exist in this garden")
 
 
+def require_timezone(db: Session, tz: str | None) -> None:
+    """400 unless Postgres knows ``tz`` — it is what evaluates `AT TIME ZONE` with it."""
+    if tz and not db.execute(text("SELECT 1 FROM pg_timezone_names WHERE name = :tz"), {"tz": tz}).first():
+        raise HTTPException(status_code=400, detail="Unknown time zone.")
+
+
+def gardens_left_ownerless_by(db: Session, user_id):
+    """Gardens (id, name) that other people use but only ``user_id`` owns."""
+    return db.execute(text(
+        "SELECT g.id, g.name FROM garden g JOIN garden_member m ON m.garden_id = g.id "
+        "WHERE m.user_id = :u AND m.role = 'owner' "
+        "AND EXISTS (SELECT 1 FROM garden_member o WHERE o.garden_id = g.id AND o.user_id <> :u) "
+        "AND NOT EXISTS (SELECT 1 FROM garden_member o WHERE o.garden_id = g.id "
+        "                AND o.user_id <> :u AND o.role = 'owner') "
+        "ORDER BY g.name"
+    ), {"u": user_id}).all()
+
+
 def prune_orphaned_gardens(db: Session) -> None:
     """Delete any garden left with zero members. Call right after deleting a user (whose
     FK cascade already removed their garden_member rows) — a garden only ever reaches zero

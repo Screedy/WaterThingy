@@ -31,6 +31,7 @@
   },
   "search": { "placeholder": "Hledat rostliny, nádoby, půdní směsi…", "noMatches": "Žádné výsledky." },
   "danger": {
+    "transferFirst": "Vlastníte zahradu, kterou používají i další lidé. Nejprve v sekci Zahrady převeďte vlastnictví na někoho z nich.",
     "clearSensors": "Vymazat historii senzorů",
     "clearSensorsDesc": "Smaže všechna měření senzorů. Zóny, rostliny a zařízení zůstanou zachovány.",
     "deleteAccount": "Smazat účet",
@@ -56,6 +57,9 @@
     "roles": { "admin": "Správce", "user": "Uživatel" }
   },
   "gardens": {
+    "transfer": "Převést",
+    "transferTitle": "Převést vlastnictví?",
+    "transferText": "Novým vlastníkem zahrady „{garden}“ bude {name}. Dosavadní vlastník se stane editorem.",
     "addGarden": "Přidat zahradu",
     "delete": "Smazat",
     "deleteTitle": "Smazat zahradu?",
@@ -159,6 +163,7 @@
     "typeDesc": { "balcony": "Zábradlí nebo terasa", "allotment": "Záhon nebo venkovní záhon", "indoor": "Police nebo parapet", "rooftop": "Terasa nebo plochá střecha", "greenhouse": "Sklo nebo fóliovník", "back_garden": "Venkovní v úrovni země" }
   },
   "login": {
+    "errServer": "Server neodpovídá správně. Zkuste to prosím za chvíli.",
     "signIn": "Přihlásit se",
     "welcome": "Vítejte zpět — rádi vás vidíme.",
     "email": "E-mail",
@@ -202,6 +207,10 @@
     "couldNotLoadDetail": "Nepodařilo se načíst tento druh."
   },
   "plants": {
+    "couldNotLoad": "Nepodařilo se načíst rostliny.",
+    "deleteTitle": "Smazat rostlinu?",
+    "deleteText": "„{name}“ bude trvale odstraněna. Tuto akci nelze vrátit zpět.",
+    "deleteError": "Nepodařilo se smazat rostlinu.",
     "title": "Moje rostliny",
     "addPlant": "Přidat rostlinu",
     "adding": "Přidávání…",
@@ -252,6 +261,8 @@
     "caption": { "condition": "nejhorší první", "moisture": "nejsušší první", "name": "A–Z", "species": "A–Z" }
   },
   "pots": {
+    "deleteTitle": "Smazat nádobu?",
+    "deleteText": "„{name}“ bude trvale odstraněna. Její rostliny zůstanou zachovány bez nádoby.",
     "addContainer": "Přidat květináč",
     "couldNotLoad": "Nepodařilo se načíst květináče.",
     "noContainers": "Zatím žádné květináče — přidejte první.",
@@ -341,6 +352,7 @@
     }
   },
   "soil": {
+    "nameTaken": "Půdní směs s tímto názvem už existuje.",
     "newTitle": "Přidat půdní směs",
     "editTitle": "Upravit půdní směs",
     "step1": "Krok 1 z 2 — Základy směsi",

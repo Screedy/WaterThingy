@@ -24,7 +24,7 @@ const router = useRouter()
 // (don't close mid-save). showSoil/showRemove are their own components (SoilMixModal,
 // ConfirmDialog) that handle their own Escape — skip while either is open.
 useEscToClose(() => {
-  if (showSoil.value || showRemove.value) return
+  if (showSoil.value || showRemove.value || showDelete.value) return
   if (showAP.value) { if (!apSaving.value) showAP.value = false; return }
   if (showForm.value) { if (!saving.value) showForm.value = false; return }
 })
@@ -241,8 +241,10 @@ async function saveForm() {
   }
 }
 
+const showDelete = ref(false)
 async function removeContainer() {
   if (!editingId.value) return
+  showDelete.value = false
   saving.value = true
   try {
     await api.del(`/containers/${editingId.value}`)
@@ -586,7 +588,7 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
       </div>
 
       <div class="imp-foot">
-        <button v-if="editingId" type="button" class="cf-del" :disabled="saving" @click="removeContainer">
+        <button v-if="editingId" type="button" class="cf-del" :disabled="saving" @click="showDelete = true">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
           {{ t('pots.deleteContainer') }}
         </button>
@@ -705,6 +707,13 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
   <!-- Soil-mix editor (launched from the container form) -->
   <SoilMixModal v-if="showSoil" :mix="soilTarget"
     @saved="onSoilSaved" @deleted="onSoilDeleted" @close="showSoil = false" />
+
+  <!-- Delete-container confirmation -->
+  <ConfirmDialog v-if="showDelete"
+    :title="t('pots.deleteTitle')"
+    :text="t('pots.deleteText', { name: containers.find((c) => c.id === editingId)?.name })"
+    :confirm-label="t('common.delete')"
+    @confirm="removeContainer" @cancel="showDelete = false" />
 
   <!-- Remove-from-container confirmation -->
   <ConfirmDialog v-if="showRemove" icon="x"

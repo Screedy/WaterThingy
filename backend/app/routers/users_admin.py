@@ -16,7 +16,7 @@ from app.auth.deps import require_app_admin
 from app.core.email import smtp_test
 from app.db.session import get_db
 from app.models.user import User
-from app.routers._garden import prune_orphaned_gardens
+from app.routers._garden import gardens_left_ownerless_by, prune_orphaned_gardens
 
 router = APIRouter(prefix="/admin", tags=["users-admin"])
 
@@ -50,7 +50,7 @@ class RoleUpdate(BaseModel):
     role: str  # 'admin' | 'user'
 
 
-def _admin_count(db: Session) -> int:
+def admin_count(db: Session) -> int:
     return db.execute(text("SELECT count(*) FROM app_user WHERE role = 'admin'")).scalar()
 
 
@@ -74,7 +74,7 @@ def set_role(user_id: uuid.UUID, payload: RoleUpdate,
     ).mappings().first()
     if not target:
         raise HTTPException(status_code=404, detail="User not found.")
-    if target["role"] == "admin" and payload.role != "admin" and _admin_count(db) <= 1:
+    if target["role"] == "admin" and payload.role != "admin" and admin_count(db) <= 1:
         raise HTTPException(status_code=400, detail="There must be at least one admin.")
     row = db.execute(
         text("UPDATE app_user SET role = :r WHERE id = :u "
@@ -94,8 +94,15 @@ def delete_user(user_id: uuid.UUID, user: User = Depends(require_app_admin), db:
     ).mappings().first()
     if not target:
         raise HTTPException(status_code=404, detail="User not found.")
-    if target["role"] == "admin" and _admin_count(db) <= 1:
+    if target["role"] == "admin" and admin_count(db) <= 1:
         raise HTTPException(status_code=400, detail="There must be at least one admin.")
+    # Gardens others still use must keep an owner: the admin doing the removal takes over.
+    for g in gardens_left_ownerless_by(db, user_id):
+        db.execute(
+            text("INSERT INTO garden_member (garden_id, user_id, role) VALUES (:g, :u, 'owner') "
+                 "ON CONFLICT (garden_id, user_id) DO UPDATE SET role = 'owner'"),
+            {"g": g.id, "u": user.id},
+        )
     # FK cascade removes their garden memberships; prune any garden that leaves empty.
     db.execute(text("DELETE FROM app_user WHERE id = :u"), {"u": user_id})
     prune_orphaned_gardens(db)
