@@ -65,7 +65,4 @@ The `PlantsView` plant-detail popup shows real instance data, but these blocks a
 ## Later
 - [x] Frontend tests (Vitest, `frontend/tests/`) — sign-in, ended sessions, first garden. Run `npm test`.
 - [ ] Charts (uPlot/Chart.js) once sensor data exists (Phase 2+).
-- [ ] First-time setup page. Right now a fresh install ships with a hardcoded seed admin
-  (`admin@waterthingy.dev` / `changeme` from `db/init/02_seed.sql`) — fine for dev, not for
-  a real deployment. A setup flow (shown when no admin exists / on first boot) would let the
-  real owner set their own email + password + server name, replacing the seed.
+- [x] First-time setup page (`SetupView.vue`), shown while the server has no accounts.

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.version import get_app_version
 from app.db.session import get_db
+from app.routers.setup import setup_needed
 from app.schemas.instance import InstanceInfo, InstanceStats
 
 router = APIRouter(prefix="/instance", tags=["instance"])
@@ -53,6 +54,7 @@ def get_instance(db: Session = Depends(get_db)) -> InstanceInfo:
         server_name=server_name or "home-server-01",
         version=get_app_version(),
         status="online",
+        setup_needed=setup_needed(db),
         stats=InstanceStats(
             water_today_liters=round(float(water_today or 0), 2),
             active_zones=int(active_zones or 0),

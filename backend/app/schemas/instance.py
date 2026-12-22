@@ -13,4 +13,5 @@ class InstanceInfo(BaseModel):
     server_name: str
     version: str
     status: str  # "online" — if this response is served, the server is up
+    setup_needed: bool  # no accounts yet, so the frontend shows /setup
     stats: InstanceStats

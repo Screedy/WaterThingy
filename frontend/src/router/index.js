@@ -9,6 +9,12 @@ const routes = [
     meta: { public: true },
   },
   {
+    path: '/setup',
+    name: 'setup',
+    component: () => import('@/views/SetupView.vue'),
+    meta: { public: true },
+  },
+  {
     path: '/invite/:token',
     name: 'invite',
     component: () => import('@/views/InviteAcceptView.vue'),
@@ -61,7 +67,7 @@ router.beforeEach(async (to) => {
   if (!to.meta.public && !auth.isAuthenticated) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
-  if (to.name === 'login' && auth.isAuthenticated) {
+  if ((to.name === 'login' || to.name === 'setup') && auth.isAuthenticated) {
     return { name: 'dashboard' }
   }
   return true

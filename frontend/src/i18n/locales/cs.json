@@ -114,6 +114,14 @@
     "roleLabel": "Role",
     "send": "Odeslat pozvánku"
   },
+  "setup": {
+    "title": "Nastavení WaterThing",
+    "subtitle": "Vytvořte první účet. Bude to účet správce.",
+    "serverName": "Název serveru (nepovinné)",
+    "create": "Vytvořit účet",
+    "done": "Tento server je již nastavený. Přihlaste se prosím.",
+    "errEmail": "Zadejte prosím platnou e-mailovou adresu."
+  },
   "invite": {
     "title": "Připojit se k WaterThing",
     "sub": "Byli jste pozváni do WaterThing. Nastavte si účet a začněte.",

@@ -11,6 +11,7 @@ from app.routers import (
     invites,
     plants,
     settings,
+    setup,
     soil_mixes,
     species,
     users_admin,
@@ -46,6 +47,8 @@ app.include_router(
 
 # --- Public (pre-auth) ---
 app.include_router(instance.router, prefix="/api")
+# First admin on a new install; refuses once any account exists.
+app.include_router(setup.router, prefix="/api")
 
 # --- Settings ---
 app.include_router(settings.router, prefix="/api")

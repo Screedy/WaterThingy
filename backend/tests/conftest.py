@@ -1,4 +1,4 @@
-"""Pytest fixtures: a disposable Postgres DB built from the real init SQL + migrations.
+"""Pytest fixtures: a disposable Postgres DB built from the real init SQL + migrations + demo data.
 
 The app now requires JWT_SECRET and connects via DATABASE_URL, so both must be set
 *before* `app` is imported anywhere. We set them here (conftest is imported first),
@@ -28,7 +28,8 @@ os.environ["DATABASE_URL"] = (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-INIT_SQL = [REPO_ROOT / "db" / "init" / "01_schema.sql", REPO_ROOT / "db" / "init" / "02_seed.sql"]
+INIT_SQL = [REPO_ROOT / "db" / "init" / "01_schema.sql", REPO_ROOT / "db" / "init" / "02_base.sql"]
+DEMO_SQL = REPO_ROOT / "db" / "dev" / "demo.sql"
 ALEMBIC = Config(REPO_ROOT / "backend" / "alembic.ini")
 
 
@@ -36,23 +37,35 @@ def _admin_dsn(dbname: str) -> str:
     return f"host={PG_HOST} port={PG_PORT} user={PG_USER} password={PG_PASSWORD} dbname={dbname}"
 
 
-@pytest.fixture(scope="session", autouse=True)
-def _test_database():
-    """(Re)create the test DB the way a new install does: init SQL, then migrations."""
+def _drop_database():
     # Connect to the existing dev DB just to issue CREATE/DROP DATABASE.
     with psycopg.connect(_admin_dsn(os.environ.get("POSTGRES_DB", "waterthingy")), autocommit=True) as conn:
         conn.execute(f'DROP DATABASE IF EXISTS "{TEST_DB}" WITH (FORCE)')
-        conn.execute(f'CREATE DATABASE "{TEST_DB}"')
 
+
+def build_database(*, demo: bool):
+    """(Re)create the test DB the way a new install does: init SQL, then migrations."""
+    _drop_database()
+    with psycopg.connect(_admin_dsn(os.environ.get("POSTGRES_DB", "waterthingy")), autocommit=True) as conn:
+        conn.execute(f'CREATE DATABASE "{TEST_DB}"')
     with psycopg.connect(_admin_dsn(TEST_DB), autocommit=True) as conn:
         for sql_file in INIT_SQL:
             conn.execute(sql_file.read_text())
     command.upgrade(ALEMBIC, "head")
+    if demo:
+        load_demo()
 
+
+def load_demo():
+    with psycopg.connect(_admin_dsn(TEST_DB), autocommit=True) as conn:
+        conn.execute(DEMO_SQL.read_text())
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _test_database():
+    build_database(demo=True)
     yield
-
-    with psycopg.connect(_admin_dsn(os.environ.get("POSTGRES_DB", "waterthingy")), autocommit=True) as conn:
-        conn.execute(f'DROP DATABASE IF EXISTS "{TEST_DB}" WITH (FORCE)')
+    _drop_database()
 
 
 @pytest.fixture
@@ -84,7 +97,7 @@ def make_client(_test_database):
         c.close()
 
 
-# Seeded admin + garden (db/init/02_seed.sql)
+# Seeded admin + garden (db/dev/demo.sql)
 ADMIN_EMAIL = "admin@waterthingy.dev"
 ADMIN_PASSWORD = "changeme"
 SEED_GARDEN = "0a000000-0000-4000-8000-000000000001"

@@ -3,6 +3,7 @@
 // left branding/stats panel + top-right lang/theme controls + the card wrapper. Callers
 // only supply the card's title/subtitle and slot in their own form.
 import { ref, computed, watch, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { languages, setLocale } from '@/i18n'
@@ -18,6 +19,8 @@ const I_moon = 'M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z'
 const I_sun = 'M12 4V2M12 22v-2M5.6 5.6L4.2 4.2M19.8 19.8l-1.4-1.4M4 12H2M22 12h-2M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 8a4 4 0 100 8 4 4 0 000-8z'
 
 const { t, locale } = useI18n()
+const route = useRoute()
+const router = useRouter()
 
 // Public instance banner (server name, version, live stats). Fetched pre-auth.
 const info = ref(null)
@@ -30,6 +33,10 @@ onMounted(async () => {
   try {
     info.value = await api.get('/instance')
     connection.value = info.value.status === 'online' ? 'online' : 'offline'
+    // A server without accounts has nobody to sign in, and /setup is closed once it has one.
+    if (Boolean(info.value.setup_needed) !== (route.name === 'setup')) {
+      router.replace({ name: info.value.setup_needed ? 'setup' : 'login' })
+    }
   } catch {
     connection.value = 'offline'
   }

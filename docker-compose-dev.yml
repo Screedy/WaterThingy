@@ -1,0 +1,26 @@
+# Development: the production setup plus demo data. Never use this on a real server,
+# the demo admin has a publicly known password.
+#   docker compose -f docker-compose-dev.yml up -d --build
+include:
+  - docker-compose.yml
+
+services:
+  # Runs once and exits. Does nothing if the database already has accounts.
+  demo-data:
+    image: postgres:18.4
+    depends_on:
+      backend:
+        condition: service_healthy # its migrations have to run first
+    environment:
+      PGHOST: db
+      PGUSER: ${POSTGRES_USER:-waterthingy}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      PGDATABASE: ${POSTGRES_DB:-waterthingy}
+    volumes:
+      - ./db/dev/demo.sql:/demo.sql:ro
+    entrypoint: ["bash", "-ec"]
+    command:
+      - |
+        accounts=$$(psql -Atc 'SELECT count(*) FROM app_user')
+        if [ "$$accounts" = 0 ]; then psql -q -v ON_ERROR_STOP=1 -f /demo.sql; echo "Demo data loaded."
+        else echo "Accounts exist, demo data skipped."; fi

@@ -46,7 +46,7 @@ so auth can use an httpOnly cookie with no CORS).
 
 - **Backend** — FastAPI · SQLAlchemy 2.0 · `fastapi-users` · Python 3.13 · [uv](https://docs.astral.sh/uv/)
 - **Frontend** — Vue 3 · Vite · Tailwind v4 · vue-router · Pinia · vue-i18n
-- **Database** — PostgreSQL (raw SQL schema + seed, hand-written Alembic migrations)
+- **Database** — PostgreSQL (raw SQL base schema, hand-written Alembic migrations)
 
 Full rationale and the hardware/firmware plan live in [`docs/technology-stack.md`](docs/technology-stack.md).
 
@@ -70,15 +70,23 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"
 
 ### Run the full stack
 ```bash
-docker compose up -d --build
+docker compose up -d --build                              # production: starts empty
+docker compose -f docker-compose-dev.yml up -d --build    # development: with demo data
 ```
 - App (SPA + API): http://localhost
 - API directly: http://localhost:8000 · Swagger: http://localhost:8000/docs
 
-Default dev login: **`admin@waterthingy.dev` / `changeme`** (change before any real deployment).
+**Production:** a new install has no accounts. Open the app and it asks you to **create the first account**, which
+becomes the administrator. Do this before the server is reachable by others: until then, anyone who
+opens it can.
 
-Stop with `docker compose down`. The schema + seed in `db/init/*.sql` load **only on first init
-of an empty volume**. `docker compose down -v` resets to them (this **destroys all data**).
+**Development:** the same setup, plus a garden with plants, a fake ESP32 with readings, and the login
+`admin@waterthingy.dev` / `changeme`. Never use this file on a real server. The demo data
+(`db/dev/demo.sql`) only loads while there are no accounts, so it leaves existing data alone. Both files
+use the same database volume, so keep production and development on separate machines.
+
+Stop with `docker compose down`. The schema and starting data in `db/init/*.sql` load **only on first
+init of an empty volume**. `docker compose down -v` resets to them (this **destroys all data**).
 
 ### Database migrations
 `db/init/01_schema.sql` is version `0001` and no longer changes. Every later schema change is a
@@ -161,7 +169,8 @@ architecture, the gotchas, and where things live.
 ```
 backend/    FastAPI app (routers, models, auth, schemas) + pytest suite
 frontend/   Vue 3 SPA (components, views, i18n locales)
-db/init/    Raw SQL schema + seed (loaded on first DB init)
+db/init/    Raw SQL schema + starting data (loaded on first DB init)
+db/dev/     Demo data for development
 firmware/   ESP32 firmware — empty placeholder until Phase 2
 docs/       Design notes, roadmap, translations, security backlog
 ```

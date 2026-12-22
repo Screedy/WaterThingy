@@ -114,6 +114,14 @@
     "roleLabel": "Role",
     "send": "Send invite"
   },
+  "setup": {
+    "title": "Set up WaterThing",
+    "subtitle": "Create the first account. It will be the administrator.",
+    "serverName": "Server name (optional)",
+    "create": "Create account",
+    "done": "This server is already set up. Please sign in.",
+    "errEmail": "Please enter a valid email address."
+  },
   "invite": {
     "title": "Join WaterThing",
     "sub": "You've been invited to WaterThing. Set up your account to get started.",

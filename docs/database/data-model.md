@@ -95,10 +95,11 @@ PlantInstance 1 ── * Observation          (deferred)
 
 ## Schema management
 
-- `db/init/01_schema.sql` and `02_seed.sql` are mounted into the
+- `db/init/01_schema.sql` and `02_base.sql` (tags, common species) are mounted into the
   postgres container at `/docker-entrypoint-initdb.d`. **They run once**, only
   on the first init of an empty `pgdata` volume. To re-bootstrap during early
   development: `docker compose down -v` (this destroys the volume), then `up`.
+- `db/dev/demo.sql` holds the demo data. `docker-compose-dev.yml` loads it into a new install.
 - `01_schema.sql` is frozen as Alembic version `0001`. **Do not edit it**; use a
   migration for all schema changes. The init scripts bootstrap a fresh database,
   and Alembic carries any database forward from there when the backend starts.

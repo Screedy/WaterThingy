@@ -72,6 +72,12 @@ _Last updated: 2026-07-02_
   at hardening"). Anyone with DB read access can use pending invite links.
 - **Fix:** store a hash of invite/reset tokens, compare on use. See `db/init/01_schema.sql`.
 
+### 🟡 First visitor of a new install becomes the admin
+- **Status:** `accepted`
+- `POST /api/setup` is public while there are no accounts, so whoever opens a new server first owns
+  it. It closes for good with the first account. The README says to do this before exposing the server.
+- **Fix:** if installs ever start out public, require a one-time code printed in the backend log.
+
 ### 🟡 Default dev `POSTGRES_PASSWORD=changeme`
 - **Status:** `accepted` (kept to match the initialized volume)
 - **Fix:** rotate before any real deployment (requires a DB volume re-init, since the
@@ -93,6 +99,9 @@ _Last updated: 2026-07-02_
 
 ## Resolved
 
+- 🟠 **Every new install had an admin with a publicly known password** and a known invite token —
+  both moved to `db/dev/demo.sql`, which refuses to load once any account exists. New installs create
+  their own admin at `/setup`. `done` 2026-12-22.
 - 🟠 **Password reset could stall the server and flood a mailbox** — the email is sent from a
   worker thread (`backend/app/auth/users.py`), so a slow mail server no longer blocks sign-ins or
   reveals by its delay that an account exists. nginx limits `/api/auth/forgot-password` to 5 at
