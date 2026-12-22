@@ -6,7 +6,7 @@ Foundations. Set up a single repository with /server, /firmware, and /docs folde
 
 ## Phase 1
 
-Web app, no hardware. Build the plant/pot tracker CRUD and the dashboard, pull reference data from Perenual into your DB, and get charts rendering from fake/seeded readings. This de-risks the whole software side and is motivating because you have a real app quickly.
+Web app, no hardware. Build the plant/pot tracker CRUD and the dashboard, pull reference data from Trefle into your DB, and get charts rendering from fake/seeded readings. This de-risks the whole software side and is motivating because you have a real app quickly.
 
 ## Phase 2
 

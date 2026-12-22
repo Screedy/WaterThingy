@@ -1,3 +1,4 @@
+import asyncio
 import datetime
 import logging
 import uuid
@@ -23,6 +24,19 @@ async def get_user_db(
     session: AsyncSession = Depends(get_async_session),
 ) -> AsyncGenerator[SQLAlchemyUserDatabase, None]:
     yield SQLAlchemyUserDatabase(session, User)
+
+
+def _send_reset_email(to: str, link: str) -> None:
+    """Failures are logged, not raised: /forgot-password answers 202 whatever happens here."""
+    try:
+        send_or_raise(
+            to,
+            "Reset your WaterThing password",
+            f"Reset your password:\n{link}\n\n"
+            f"If you didn't request this, you can ignore this email.",
+        )
+    except EmailError as exc:
+        logger.warning("Password reset email to %s failed: %s", to, exc)
 
 
 class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
@@ -55,20 +69,12 @@ class UserManager(UUIDIDMixin, BaseUserManager[User, uuid.UUID]):
     async def on_after_forgot_password(
         self, user: User, token: str, request: Optional[Request] = None
     ) -> None:
-        """Email the reset link. The /forgot-password endpoint always returns 202
-        regardless of what happens here — never let a send failure leak (via a 500) that
-        an account exists for the given email, so failures are logged, not raised.
+        """Email the reset link from a worker thread, without waiting for it: SMTP blocks for
+        up to 15 s, which would stall every async route (sign-in included), and the delay
+        would reveal that the account exists.
         """
         link = f"{settings.app_base_url}/reset-password?token={token}"
-        try:
-            send_or_raise(
-                user.email,
-                "Reset your WaterThing password",
-                f"Reset your password:\n{link}\n\n"
-                f"If you didn't request this, you can ignore this email.",
-            )
-        except EmailError as exc:
-            logger.warning("Password reset email to %s failed: %s", user.email, exc)
+        asyncio.get_running_loop().run_in_executor(None, _send_reset_email, user.email, link)
 
 
 async def get_user_manager(

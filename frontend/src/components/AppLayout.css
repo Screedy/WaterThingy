@@ -591,6 +591,11 @@ button.wt-navitem {
   overflow: auto;
 }
 
+.wt-nogarden { max-width: 420px; margin: 12vh auto 0; text-align: center; color: var(--text-2); }
+.wt-nogarden-title { font-size: 20px; font-weight: 800; color: var(--text); }
+.wt-nogarden p { margin: 8px 0 18px; }
+.wt-nogarden .wt-btn { margin: 0 auto; }
+
 @media (max-width: 720px) {
   .wt-app {
     grid-template-columns: 72px 1fr;

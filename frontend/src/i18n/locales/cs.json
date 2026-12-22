@@ -147,6 +147,8 @@
     "noToken": "Tomuto odkazu chybí token — vyžádejte si prosím nový níže."
   },
   "garden": {
+    "noneTitle": "Zatím žádná zahrada",
+    "noneSub": "Vytvořte svou první zahradu, nebo požádejte vlastníka zahrady, ať vás přidá k té své.",
     "newTitle": "Nová zahrada",
     "newSub": "Nastavte nový prostor pro pěstování — zóny, nádoby a zařízení přidáte poté.",
     "name": "Název zahrady",
@@ -471,6 +473,7 @@
     "status": { "planned": "Plánováno", "seeded": "Sazenice", "germinating": "Klíčí", "growing": "Roste", "flowering": "Kvete", "fruiting": "Plodí", "harvested": "Sklizeno", "dormant": "V klidu", "dead": "Uhynulá", "removed": "Odstraněno" },
     "health": { "unknown": "Neznámý", "excellent": "Výborný", "good": "Dobrý", "stressed": "Ve stresu", "sick": "Nemocná", "dying": "Hyne", "dead": "Uhynulá" },
     "containerType": { "pot": "Květináč", "balcony_box": "Truhlík", "raised_bed": "Vyvýšený záhon", "greenhouse_bed": "Skleníkový záhon", "outdoor_bed": "Venkovní záhon", "indoor_pot": "Pokojový květináč", "hydroponic_container": "Hydroponie", "other": "Jiné" },
+    "material": { "terracotta": "Terakota", "glazed_ceramic": "Glazovaná keramika", "ceramic": "Keramika", "plastic": "Plast", "recycled_plastic": "Recyklovaný plast", "fabric": "Textilie", "wood": "Dřevo" },
     "drainage": { "low": "Nízká", "medium": "Střední", "high": "Vysoká", "very_high": "Velmi vysoká" },
     "retention": { "low": "Nízké", "medium": "Střední", "high": "Vysoké", "unknown": "Neznámé" },
     "soilCategory": { "custom": "Vlastní", "store_bought": "Kupovaná", "amended": "Upravená" }

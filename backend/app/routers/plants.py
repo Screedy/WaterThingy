@@ -39,6 +39,7 @@ def list_plants(garden: uuid.UUID = Depends(current_garden_id), db: Session = De
             selectinload(PlantInstance.species),
             selectinload(PlantInstance.container).selectinload(Container.soil_mix),
         )
+        .order_by(PlantInstance.created_at, PlantInstance.id)
     )
     return db.scalars(stmt).all()
 

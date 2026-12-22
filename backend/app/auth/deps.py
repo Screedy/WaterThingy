@@ -41,7 +41,7 @@ def current_garden_id(
         db.execute(
             text(
                 "SELECT g.id FROM garden g JOIN garden_member m ON m.garden_id = g.id "
-                "WHERE m.user_id = :uid ORDER BY g.created_at"
+                "WHERE m.user_id = :uid ORDER BY g.created_at, g.id"
             ),
             {"uid": user.id},
         ).scalars()

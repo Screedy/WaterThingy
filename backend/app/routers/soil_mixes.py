@@ -19,7 +19,7 @@ def _get_in_garden(db: Session, soil_mix_id: uuid.UUID, garden: uuid.UUID) -> So
 
 @router.get("", response_model=list[SoilMixOut], dependencies=[Depends(current_active_user)])
 def list_soil_mixes(garden: uuid.UUID = Depends(current_garden_id), db: Session = Depends(get_db)):
-    return db.scalars(select(SoilMix).where(SoilMix.garden_id == garden)).all()
+    return db.scalars(select(SoilMix).where(SoilMix.garden_id == garden).order_by(SoilMix.name)).all()
 
 
 @router.get("/{soil_mix_id}", response_model=SoilMixOut, dependencies=[Depends(current_active_user)])

@@ -100,7 +100,10 @@ cd backend && uv sync --group dev
 uv run pytest -q
 ```
 Tests run against a disposable `waterthingy_test` database, so your dev data is untouched.
-(Frontend tests aren't set up yet.)
+
+```bash
+cd frontend && npm install && npm test   # no database needed
+```
 
 ## Contributing
 
@@ -127,7 +130,7 @@ Full notes (plurals, enum fallbacks, what's intentionally not translated) are in
    - The DB schema is **raw SQL** in `db/init/` (no Alembic) — only ~half the tables have ORM
      models, so schema changes are manual. Editing the schema needs `docker compose down -v`
      to re-apply.
-   - Run `uv run pytest -q` before opening a PR; add tests for new backend behavior.
+   - Run `uv run pytest -q` and `npm test` before opening a PR; add tests for new behavior.
 3. If you touch auth or add a public endpoint, check/update
    [`docs/security-backlog.md`](docs/security-backlog.md).
 4. Open a PR describing the change and how you verified it.

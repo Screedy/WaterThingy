@@ -34,9 +34,11 @@ export function healthClass(h) {
 
 const loc = () => g().locale.value
 
-export const today = () => new Date().toISOString().slice(0, 10)
-export const fmtDay = (d) => (d ? new Date(d).toLocaleDateString(loc(), { day: 'numeric', month: 'short' }) : '—')
-export const fmtMonth = (d) => new Date(d).toLocaleDateString(loc(), { month: 'short' })
+// The local calendar day as YYYY-MM-DD (the Swedish date format), not the UTC one.
+export const today = () => new Date().toLocaleDateString('sv-SE')
+// Dates without a time parse as UTC midnight, so format them in UTC too.
+export const fmtDay = (d) => (d ? new Date(d).toLocaleDateString(loc(), { day: 'numeric', month: 'short', timeZone: 'UTC' }) : '—')
+export const fmtMonth = (d) => new Date(d).toLocaleDateString(loc(), { month: 'short', timeZone: 'UTC' })
 export function fmtHarvest(a, b) {
   if (!a && !b) return '—'
   if (a && b) return `${fmtMonth(a)} – ${fmtMonth(b)}`

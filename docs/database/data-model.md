@@ -2,9 +2,9 @@
 
 This document defines the first-version database model for the WaterThingy
 autonomous watering system and plant tracker. It matches the schema created by
-`backend/db/init/01_schema.sql`.
+`db/init/01_schema.sql`.
 
-**Stack:** PostgreSQL 18 · FastAPI · SQLAlchemy 2.0 · Alembic (migrations) ·
+**Stack:** PostgreSQL 18 · FastAPI · SQLAlchemy 2.0 · raw SQL schema (Alembic planned) ·
 Pydantic (validation/serialisation).
 
 ## Design goals
@@ -57,6 +57,7 @@ SensorReading     = measured value from a sensor at a time
 Actuator          = valve, pump, relay, MOSFET output
 WateringEvent     = watering action, manual or automatic
 AutomationRule    = rule deciding when/how to water
+SoilMix           = potting mix used in containers
 PlantCareProfile  = care requirements for a plant species
 Observation       = manual plant note/photo/growth record
 ```
@@ -70,6 +71,12 @@ PlantSpecies 1 ── 0..1 PlantCareProfile   (profile optional, one per species
 Container 0..1 ── *  PlantInstance        (instance.container optional)
 Container 0..1 ── 1  WateringZone         (container.zone optional)
 Container 0..1 ── 1  Location             (container.location optional)
+Container 0..1 ── 1  SoilMix              (container.soil_mix optional)
+
+Garden 1 ── *  PlantInstance              (instance.garden required)
+Garden 1 ── *  SoilMix                    (mix.garden required)
+Garden * ── *  AppUser                    (through GardenMember)
+PlantSpecies * ── * PlantTag              (through PlantSpeciesTag)
 
 WateringZone 1 ── *  Container
 WateringZone 1 ── *  Sensor               (sensor.zone optional)
@@ -88,18 +95,22 @@ PlantInstance 1 ── * Observation          (deferred)
 
 ## Schema management
 
-- `backend/db/init/01_schema.sql` and `02_seed.sql` are mounted into the
+- `db/init/01_schema.sql` and `02_seed.sql` are mounted into the
   postgres container at `/docker-entrypoint-initdb.d`. **They run once**, only
   on the first init of an empty `pgdata` volume. To re-bootstrap during early
   development: `docker compose down -v` (this destroys the volume), then `up`.
-- Once the database holds data you care about, **stop editing the init SQL** and
-  use **Alembic** for all schema changes. The clean split: the init scripts
+- **Alembic is not set up yet.** Until it is, a change to the init SQL reaches an
+  existing database only by hand.
+- Once it is set up, **stop editing the init SQL** and use **Alembic** for all schema changes. The clean split: the init scripts
   bootstrap a fresh dev/CI database; Alembic carries any database forward from
   there.
 - The **deferred models** below are intended to arrive as Alembic migrations
   when their phase is reached, not by editing `01_schema.sql`.
 
 ## Recommended backend module layout
+
+This is the target. Today `models/` has `user.py`, `instance.py`, `plants.py` and
+`containers.py` (with soil mixes); the other tables have no ORM model yet.
 
 A package layout under `backend/app/` (FastAPI + SQLAlchemy), grouped by domain:
 
@@ -117,7 +128,7 @@ app/
   schemas/      Pydantic request/response models
   routers/      FastAPI routers (one per resource, mounted under /api)
   services/     business logic (watering validation, automation, imports)
-  db/           engine/session, init SQL, Alembic env
+  db/           engine/session, later the Alembic env
   core/         config, security, dependencies
 ```
 
@@ -127,6 +138,24 @@ app/
 
 Field lists below reflect the columns and key constraints in `01_schema.sql`.
 
+### Accounts, access and settings
+
+```text
+app_user                 display_name · email (UNIQUE) · password_hash · role (admin | user)
+                         is_active · is_superuser · is_verified · last_login_at
+garden_member            garden_id + user_id (PK) · role (owner | editor | viewer)
+invite                   email · role · token (UNIQUE) · status · invited_by
+                         accepted_user_id · expires_at · accepted_at
+                         -- one pending invite per email
+notification_preference  user_id (UNIQUE) · one boolean per notification type
+instance_setting         single row · server_name
+```
+
+`app_user.role` covers the whole instance (managing users and invites).
+`garden_member.role` decides what a user may do in one garden.
+
+---
+
 ### Garden
 
 Represents one garden, balcony, greenhouse, or indoor growing area.
@@ -134,10 +163,12 @@ Represents one garden, balcony, greenhouse, or indoor growing area.
 ```text
 id            uuid PK
 name          text NOT NULL
+garden_type   text
 description   text
 latitude      double precision   CHECK -90..90
 longitude     double precision   CHECK -180..180
 timezone      text NOT NULL DEFAULT 'UTC'   -- IANA name
+weather_location text                        -- place name; falls back to the timezone city
 created_at    timestamptz
 updated_at    timestamptz
 ```
@@ -178,9 +209,9 @@ common_name   text NOT NULL
 latin_name    text
 family        text
 category      text   CHECK in enum
-is_perennial  boolean
-is_edible     boolean
-description   text
+notes         text
+image_url     text
+trefle_id     integer   -- source id when imported from Trefle
 created_at    timestamptz
 updated_at    timestamptz
 ```
@@ -189,6 +220,13 @@ Example categories:
 
 ```text
 herb · vegetable · fruit · flower · houseplant · shrub · tree · succulent · other
+```
+
+Attributes such as edible or perennial are tags, linked through
+`plant_species_tag` (`plant_species_id` + `plant_tag_id`, PK):
+
+```text
+plant_tag: id · name (UNIQUE) · tag_group · color · is_system
 ```
 
 ---
@@ -239,6 +277,33 @@ Important: store this as guidance, not absolute truth.
 
 ---
 
+### SoilMix
+
+A potting mix that belongs to a garden. Names are unique within the garden.
+
+```text
+id              uuid PK
+garden_id       uuid FK -> garden(id) ON DELETE CASCADE, NOT NULL
+name            text NOT NULL
+description     text
+components      text      -- legacy, replaced by composition
+category        text  CHECK custom | store_bought | amended
+brand           text
+product_url     text
+composition     jsonb NOT NULL DEFAULT '[]'   -- [{ "name": "...", "percent": 0-100 }]
+drainage        text  CHECK low | medium | high | very_high
+water_retention text  CHECK low | medium | high | unknown
+ph_min          double precision  CHECK 0..14
+ph_max          double precision  CHECK 0..14
+is_default      boolean NOT NULL DEFAULT false
+notes           text
+created_at      timestamptz
+updated_at      timestamptz
+-- UNIQUE (garden_id, name) ; table CHECK: ph_min <= ph_max
+```
+
+---
+
 ### Container
 
 A pot, planter, bed, balcony box, greenhouse bed, or raised bed.
@@ -248,6 +313,7 @@ id               uuid PK
 garden_id        uuid FK -> garden(id) ON DELETE CASCADE, NOT NULL
 location_id      uuid FK -> location(id) ON DELETE SET NULL
 watering_zone_id uuid FK -> watering_zone(id) ON DELETE SET NULL
+soil_mix_id      uuid FK -> soil_mix(id) ON DELETE SET NULL
 name             text NOT NULL
 container_type   text  CHECK in enum
 material         text
@@ -255,7 +321,6 @@ volume_liters    double precision  CHECK >= 0
 length_cm        double precision  CHECK >= 0
 width_cm         double precision  CHECK >= 0
 height_cm        double precision  CHECK >= 0
-soil_type        text
 has_drainage     boolean
 notes            text
 created_at       timestamptz
@@ -276,6 +341,7 @@ An actual plant you own.
 
 ```text
 id                     uuid PK
+garden_id              uuid FK -> garden(id) ON DELETE CASCADE, NOT NULL
 plant_species_id       uuid FK -> plant_species(id) ON DELETE RESTRICT, NOT NULL
 container_id           uuid FK -> container(id) ON DELETE SET NULL
 name                   text
@@ -523,10 +589,19 @@ The guiding rule: cascade from an owner to its config; keep history and real
 records when a parent is removed.
 
 ```text
+garden_member.garden_id       -> garden            CASCADE
+garden_member.user_id         -> app_user          CASCADE
+notification_preference.user_id -> app_user        CASCADE
+invite.invited_by             -> app_user          SET NULL
+invite.accepted_user_id       -> app_user          SET NULL
 location.garden_id            -> garden            CASCADE
+soil_mix.garden_id            -> garden            CASCADE
+plant_species_tag.*           -> plant_species, plant_tag  CASCADE
 container.garden_id           -> garden            CASCADE
 container.location_id         -> location          SET NULL
 container.watering_zone_id    -> watering_zone     SET NULL
+container.soil_mix_id         -> soil_mix          SET NULL
+plant_instance.garden_id      -> garden            CASCADE
 plant_care_profile.species    -> plant_species     CASCADE  (UNIQUE)
 plant_instance.species        -> plant_species     RESTRICT (protect real plants)
 plant_instance.container_id   -> container         SET NULL (keep the plant)
@@ -554,7 +629,9 @@ For the first working version, implement only these (all present in
 `01_schema.sql`):
 
 ```text
-Garden · Location · PlantSpecies · PlantCareProfile · Container · PlantInstance
+AppUser · GardenMember · Invite · NotificationPreference · InstanceSetting
+Garden · Location · PlantSpecies · PlantTag · PlantCareProfile · SoilMix
+Container · PlantInstance
 WateringZone · Device · Sensor · SensorReading · Actuator · WateringEvent
 ```
 
@@ -563,7 +640,7 @@ Add these later (as Alembic migrations):
 ```text
 AutomationRule · AutomationDecision · Observation
 PlantDataSource · PlantDataImport
-Notifications · User permissions beyond admin
+Notifications (the preferences table exists, sending does not)
 ```
 
 ---

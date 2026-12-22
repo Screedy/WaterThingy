@@ -70,7 +70,7 @@ def list_gardens(user: User = Depends(current_active_user), db: Session = Depend
         text(
             "SELECT g.id, g.name, g.garden_type, g.timezone, g.weather_location, m.role AS my_role "
             "FROM garden g JOIN garden_member m ON m.garden_id = g.id "
-            "WHERE m.user_id = :uid ORDER BY g.created_at"
+            "WHERE m.user_id = :uid ORDER BY g.created_at, g.id"
         ),
         {"uid": user.id},
     ).mappings().all()

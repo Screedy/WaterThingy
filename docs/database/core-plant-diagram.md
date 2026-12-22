@@ -9,11 +9,16 @@ erDiagram
   Garden ||--o{ Location : contains
   Garden ||--o{ WateringZone : has
   Garden ||--o{ Container : has
+  Garden ||--o{ PlantInstance : has
+  Garden ||--o{ SoilMix : has
 
   Location |o--o{ Container : groups
 
   PlantSpecies ||--o{ PlantInstance : instantiates
   PlantSpecies ||--o| PlantCareProfile : defines
+  PlantSpecies }o--o{ PlantTag : tagged
+
+  SoilMix |o--o{ Container : fills
 
   WateringZone |o--o{ Container : waters
   Container |o--o{ PlantInstance : holds
@@ -24,10 +29,12 @@ erDiagram
   Garden {
     uuid id PK
     string name
+    string garden_type
     string description
     float latitude
     float longitude
     string timezone
+    string weather_location
     datetime created_at
     datetime updated_at
   }
@@ -50,9 +57,9 @@ erDiagram
     string latin_name
     string family
     string category
-    bool is_perennial
-    bool is_edible
-    string description
+    string notes
+    string image_url
+    int trefle_id
     datetime created_at
     datetime updated_at
   }
@@ -86,6 +93,7 @@ erDiagram
 
   PlantInstance {
     uuid id PK
+    uuid garden_id FK
     uuid plant_species_id FK
     uuid container_id FK
     string name
@@ -107,6 +115,7 @@ erDiagram
     uuid garden_id FK
     uuid location_id FK
     uuid watering_zone_id FK
+    uuid soil_mix_id FK
     string name
     string container_type
     string material
@@ -114,8 +123,37 @@ erDiagram
     float length_cm
     float width_cm
     float height_cm
-    string soil_type
     bool has_drainage
+    string notes
+    datetime created_at
+    datetime updated_at
+  }
+
+  PlantTag {
+    uuid id PK
+    string name
+    string tag_group
+    string color
+    bool is_system
+    datetime created_at
+    datetime updated_at
+  }
+
+  SoilMix {
+    uuid id PK
+    uuid garden_id FK
+    string name
+    string description
+    string components
+    string category
+    string brand
+    string product_url
+    json composition
+    string drainage
+    string water_retention
+    float ph_min
+    float ph_max
+    bool is_default
     string notes
     datetime created_at
     datetime updated_at

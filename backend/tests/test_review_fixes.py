@@ -142,3 +142,12 @@ def test_expired_invite_does_not_block_a_new_one(make_client, monkeypatch):
     assert admin.post("/api/invites", json=body).status_code == 201
     pending = [i for i in admin.get("/api/invites").json() if i["email"] == "late@example.com"]
     assert len(pending) == 1
+
+
+def test_lists_keep_their_order_after_an_edit(make_client):
+    """Without ORDER BY, Postgres moves an updated row to the end of the list."""
+    c = admin_client(make_client)
+    for path in ("/api/plants", "/api/containers", "/api/soil-mixes"):
+        before = [row["id"] for row in c.get(path).json()]
+        assert c.patch(f"{path}/{before[0]}", json={"notes": "edited"}).status_code == 200
+        assert [row["id"] for row in c.get(path).json()] == before

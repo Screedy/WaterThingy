@@ -8,19 +8,23 @@ const { t } = useI18n()
 
 const email = ref('')
 const busy = ref(false)
+const error = ref('')
 const sent = ref(false) // shown regardless of whether the email exists — never leak that
 
 async function submit() {
   if (!email.value) return
   busy.value = true
+  error.value = ''
   try {
     await api.post('/auth/forgot-password', { email: email.value.trim() })
-  } catch {
+    sent.value = true
+  } catch (err) {
+    if (err.status === 429) error.value = t('login.errTooMany')
+    else sent.value = true
     /* fastapi-users returns 202 even for an unknown email; a real failure here (network,
        5xx) still shows the same message below rather than leaking account existence. */
   } finally {
     busy.value = false
-    sent.value = true
   }
 }
 </script>
@@ -41,6 +45,8 @@ async function submit() {
             v-model="email" autocomplete="email" spellcheck="false" />
         </div>
       </div>
+
+      <div v-if="error" class="login-error">{{ error }}</div>
 
       <button type="submit" class="login-btn" :disabled="busy">
         {{ busy ? t('forgotPassword.sending') : t('forgotPassword.send') }}

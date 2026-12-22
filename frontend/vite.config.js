@@ -17,6 +17,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url))
     },
   },
+  test: {
+    environment: 'happy-dom',
+    env: { TZ: 'Europe/Prague' },
+  },
   server: {
     proxy: {
       '/api': 'http://localhost:8000',

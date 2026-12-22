@@ -32,6 +32,7 @@ def list_containers(garden: uuid.UUID = Depends(current_garden_id), db: Session 
         select(Container)
         .where(Container.garden_id == garden)
         .options(selectinload(Container.soil_mix))
+        .order_by(Container.name, Container.id)
     )
     return db.scalars(stmt).all()
 

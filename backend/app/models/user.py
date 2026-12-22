@@ -24,7 +24,7 @@ class User(Base):
     hashed_password: Mapped[str] = mapped_column("password_hash")
 
     display_name: Mapped[str]
-    role: Mapped[str] = mapped_column(default="viewer")
+    role: Mapped[str] = mapped_column(default="user")
 
     is_active: Mapped[bool] = mapped_column(default=True)
     is_superuser: Mapped[bool] = mapped_column(default=False)

@@ -147,6 +147,8 @@
     "noToken": "This reset link is missing its token — request a new one below."
   },
   "garden": {
+    "noneTitle": "No garden yet",
+    "noneSub": "Create your first garden, or ask a garden owner to add you to theirs.",
     "newTitle": "New garden",
     "newSub": "Set up a new growing space — add zones, containers and devices after.",
     "name": "Garden name",
@@ -471,6 +473,7 @@
     "status": { "planned": "Planned", "seeded": "Seedling", "germinating": "Germinating", "growing": "Growing", "flowering": "Flowering", "fruiting": "Fruiting", "harvested": "Harvested", "dormant": "Dormant", "dead": "Dead", "removed": "Removed" },
     "health": { "unknown": "Unknown", "excellent": "Excellent", "good": "Good", "stressed": "Stressed", "sick": "Sick", "dying": "Dying", "dead": "Dead" },
     "containerType": { "pot": "Pot", "balcony_box": "Balcony box", "raised_bed": "Raised bed", "greenhouse_bed": "Greenhouse bed", "outdoor_bed": "Outdoor bed", "indoor_pot": "Indoor pot", "hydroponic_container": "Hydroponic", "other": "Other" },
+    "material": { "terracotta": "Terracotta", "glazed_ceramic": "Glazed ceramic", "ceramic": "Ceramic", "plastic": "Plastic", "recycled_plastic": "Recycled plastic", "fabric": "Fabric", "wood": "Wood" },
     "drainage": { "low": "Low", "medium": "Medium", "high": "High", "very_high": "Very high" },
     "retention": { "low": "Low", "medium": "Medium", "high": "High", "unknown": "Unknown" },
     "soilCategory": { "custom": "Custom", "store_bought": "Store-bought", "amended": "Amended" }

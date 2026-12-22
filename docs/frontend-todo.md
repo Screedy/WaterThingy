@@ -63,7 +63,7 @@ The `PlantsView` plant-detail popup shows real instance data, but these blocks a
   not exposed in any summary.
 
 ## Later
-- [ ] Frontend tests (Vitest) — blocked locally by Node 25 / Vite-rolldown; run in Docker/CI.
+- [x] Frontend tests (Vitest, `frontend/tests/`) — sign-in, ended sessions, first garden. Run `npm test`.
 - [ ] Charts (uPlot/Chart.js) once sensor data exists (Phase 2+).
 - [ ] First-time setup page. Right now a fresh install ships with a hardcoded seed admin
   (`admin@waterthingy.dev` / `changeme` from `db/init/02_seed.sql`) — fine for dev, not for

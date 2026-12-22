@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
-import { tEnum, pretty, fmtDay, fmtHarvest, today } from '@/lib/format'
+import { tEnum, fmtDay, fmtHarvest, today } from '@/lib/format'
 import { apiMessage } from '@/lib/errors'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HealthBadge from '@/components/HealthBadge.vue'
@@ -121,6 +121,8 @@ const TYPE_CARDS = [
 ]
 const ROUND_TYPES = new Set(['pot', 'indoor_pot', 'hydroponic_container'])
 const MATERIALS = ['Terracotta', 'Glazed ceramic', 'Ceramic', 'Plastic', 'Recycled plastic', 'Fabric', 'Wood']
+// Stored as free text (older rows vary in case and separator), so look the name up loosely.
+const materialName = (m) => (m ? tEnum('material', m.toLowerCase().replace(/ /g, '_')) : '')
 
 const showForm = ref(false)
 const form = ref(null)
@@ -392,7 +394,7 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
           <span class="pt-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path :d="icon(c)" /></svg></span>
           <div class="pt-row-c">
             <div class="pt-name">{{ c.name }}</div>
-            <div class="pt-sub">{{ [tEnum('containerType', c.container_type), pretty(c.material)].filter(Boolean).join(' · ') }}</div>
+            <div class="pt-sub">{{ [tEnum('containerType', c.container_type), materialName(c.material)].filter(Boolean).join(' · ') }}</div>
           </div>
           <div class="pt-row-p">
             <template v-if="plantsIn(c.id).length">
@@ -417,7 +419,7 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
         <!-- expanded detail -->
         <div v-if="openId === c.id" class="pt-detail">
           <div class="pt-facts">
-            <div class="pt-fact"><span class="l">{{ t('pots.material') }}</span><span class="v">{{ pretty(c.material) || '—' }}</span></div>
+            <div class="pt-fact"><span class="l">{{ t('pots.material') }}</span><span class="v">{{ materialName(c.material) || '—' }}</span></div>
             <div class="pt-fact"><span class="l">{{ t('pots.dimensions') }}</span><span class="v">{{ dims(c) || '—' }}</span></div>
             <div class="pt-fact"><span class="l">{{ t('pots.soilVolume') }}</span><span class="v">{{ c.volume_liters != null ? c.volume_liters + ' L' : '—' }}</span></div>
             <div class="pt-fact"><span class="l">{{ t('pots.soilMix') }}</span><span class="v">{{ c.soil_mix ? c.soil_mix.name : '—' }}</span></div>
@@ -513,7 +515,7 @@ const leaf = 'M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 3 6 3 9a7 7 0 0 1-
           {{ t('pots.secMaterial') }}
         </div>
         <div class="cf-chips">
-          <button v-for="m in MATERIALS" :key="m" type="button" class="cf-chip" :class="{ 'is-on': materialOn(m) }" @click="pickMaterial(m)">{{ m }}</button>
+          <button v-for="m in MATERIALS" :key="m" type="button" class="cf-chip" :class="{ 'is-on': materialOn(m) }" @click="pickMaterial(m)">{{ materialName(m) }}</button>
         </div>
 
         <hr class="cf-rule" />

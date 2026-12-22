@@ -83,13 +83,6 @@ _Last updated: 2026-07-02_
   state-changing requests.
 - **Fix:** if cross-site contexts are ever introduced, add CSRF tokens.
 
-### 🟡 No automated tests for the auth flow
-- **Status:** `open`
-- Login, remember-me, rate limiting, and route guards are only manually verified.
-- **Update 2026-12-22:** the backend flow is covered by pytest; the nginx rate limit and the
-  frontend route guard still are not.
-- **Fix:** add a frontend guard test.
-
 ### 🟡 `JWT_SECRET` provisioning for deploys
 - **Status:** `open`
 - `.env` is gitignored and never committed, so deploy environments must supply
@@ -100,6 +93,15 @@ _Last updated: 2026-07-02_
 
 ## Resolved
 
+- 🟠 **Password reset could stall the server and flood a mailbox** — the email is sent from a
+  worker thread (`backend/app/auth/users.py`), so a slow mail server no longer blocks sign-ins or
+  reveals by its delay that an account exists. nginx limits `/api/auth/forgot-password` to 5 at
+  once, then 1 per 12 s, with the same per-edge caveat as the login limit. `done` 2026-12-22.
+- 🟡 **The API container ran as root** — it now runs as an unprivileged user, with a pinned `uv`
+  version (`backend/Dockerfile`). `done` 2026-12-22.
+- 🟡 **No automated tests for the auth flow** — pytest covers the backend and Vitest the route
+  guard and ended sessions (`frontend/tests/`). The nginx limits are still checked by hand.
+  `done` 2026-12-22.
 - 🟠 **Postgres and the API were open to the local network** — both ports are now published on
   `127.0.0.1` only (`docker-compose.yml`), so port 8000 can't be used to skip the nginx login
   rate limit. Other apps reach the API through nginx at `/api`. `done` 2026-12-22.

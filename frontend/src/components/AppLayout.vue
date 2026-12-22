@@ -23,7 +23,7 @@ const { t } = useI18n()
 
 // --- gardens (switcher) — state lives in stores/garden.js, shared with the domain views
 // (Plants/Pots/Soil), which read `canWrite` to gate their add/edit buttons for viewers. ---
-const { gardens, activeGarden } = storeToRefs(gardenStore)
+const { gardens, activeGarden, loaded: gardensLoaded } = storeToRefs(gardenStore)
 const garden = computed(() => activeGarden.value?.name || 'WaterThing')
 
 // Browser tab title = the garden currently being viewed (this shell is mounted for every
@@ -363,7 +363,12 @@ async function logout() {
       </header>
 
       <main class="wt-content">
-        <RouterView v-if="gardensReady" :key="activeGarden?.id" />
+        <div v-if="gardensLoaded && !gardens.length" class="wt-nogarden">
+          <div class="wt-nogarden-title">{{ t('garden.noneTitle') }}</div>
+          <p>{{ t('garden.noneSub') }}</p>
+          <button type="button" class="wt-btn primary" @click="showNewGarden = true">{{ t('garden.create') }}</button>
+        </div>
+        <RouterView v-else-if="gardensReady" :key="activeGarden?.id" />
       </main>
     </div>
 

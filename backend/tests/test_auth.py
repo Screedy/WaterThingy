@@ -1,3 +1,6 @@
+import threading
+import time
+
 import psycopg
 
 from tests.conftest import ADMIN_EMAIL, ADMIN_PASSWORD, SEED_GARDEN, TEST_DB, _admin_dsn, _create_user, login
@@ -95,6 +98,14 @@ def test_self_delete_keeps_shared_garden(make_client):
     assert _garden_row_count(SEED_GARDEN) == 1  # seed garden (admin is still a member) survives
 
 
+def _wait_for(sent):
+    """The reset email goes out from a worker thread after the response."""
+    deadline = time.monotonic() + 5
+    while not sent and time.monotonic() < deadline:
+        time.sleep(0.01)
+    return sent
+
+
 def _capture_reset_link(monkeypatch):
     """Stub send_or_raise (as used by UserManager.on_after_forgot_password) and capture
     the (to, body_text) of whatever it was asked to send — no real SMTP involved."""
@@ -111,9 +122,22 @@ def test_forgot_password_emails_reset_link(make_client, monkeypatch):
     sent = _capture_reset_link(monkeypatch)
     res = make_client().post("/api/auth/forgot-password", json={"email": "forgetful@example.com"})
     assert res.status_code == 202
-    assert len(sent) == 1
+    assert len(_wait_for(sent)) == 1
     assert sent[0][0] == "forgetful@example.com"
     assert "/reset-password?token=" in sent[0][1]
+
+
+def test_forgot_password_does_not_wait_for_the_mail_server(client, monkeypatch):
+    _create_user("slowmail@example.com", "whatever123")
+    release, sent = threading.Event(), []
+    monkeypatch.setattr(
+        "app.auth.users.send_or_raise", lambda *a: (release.wait(5), sent.append(a))
+    )
+    res = client.post("/api/auth/forgot-password", json={"email": "slowmail@example.com"})
+    assert res.status_code == 202
+    assert sent == []  # answered while the mail server was still busy
+    release.set()
+    assert _wait_for(sent)
 
 
 def test_forgot_password_unknown_email_does_not_leak(make_client, monkeypatch):
@@ -130,7 +154,7 @@ def test_reset_password_end_to_end(make_client, monkeypatch):
     _create_user("resetme@example.com", "old-password1")
     sent = _capture_reset_link(monkeypatch)
     make_client().post("/api/auth/forgot-password", json={"email": "resetme@example.com"})
-    token = sent[0][1].split("token=")[1].split()[0]
+    token = _wait_for(sent)[0][1].split("token=")[1].split()[0]
 
     res = make_client().post("/api/auth/reset-password", json={"token": token, "password": "new-password-1"})
     assert res.status_code == 200, res.text
