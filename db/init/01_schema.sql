@@ -3,8 +3,8 @@
 --
 -- Runs ONCE, on first init of an EMPTY data directory (the pgdata volume),
 -- executed by the postgres entrypoint as ${POSTGRES_USER} against ${POSTGRES_DB}.
--- To re-apply during development you must drop the volume:
---     docker compose down -v   (this DESTROYS all data)
+-- Do not edit: this is migration 0001. Change the schema with a new migration
+-- in backend/migrations/versions (see README.md, "Database migrations").
 --
 -- Target: postgres:18.x (uses uuidv7(), PG18+). On older PostgreSQL replace
 -- uuidv7() with gen_random_uuid().
@@ -483,3 +483,13 @@ CREATE INDEX idx_sensor_reading_device_ts   ON sensor_reading(device_id,        
 
 CREATE INDEX idx_watering_event_zone_started ON watering_event(watering_zone_id, started_at DESC);
 CREATE INDEX idx_watering_event_device       ON watering_event(device_id);
+
+-- ---------------------------------------------------------------------
+-- Migrations (Alembic). This file is version 0001 and stays as it is:
+-- later schema changes go in backend/migrations/versions, which the
+-- backend applies when it starts.
+-- ---------------------------------------------------------------------
+CREATE TABLE alembic_version (
+    version_num VARCHAR(32) NOT NULL CONSTRAINT alembic_version_pkc PRIMARY KEY
+);
+INSERT INTO alembic_version VALUES ('0001');

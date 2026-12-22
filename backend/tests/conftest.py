@@ -1,4 +1,4 @@
-"""Pytest fixtures: a disposable Postgres DB loaded from the real init SQL.
+"""Pytest fixtures: a disposable Postgres DB built from the real init SQL + migrations.
 
 The app now requires JWT_SECRET and connects via DATABASE_URL, so both must be set
 *before* `app` is imported anywhere. We set them here (conftest is imported first),
@@ -10,6 +10,8 @@ from pathlib import Path
 
 import psycopg
 import pytest
+from alembic import command
+from alembic.config import Config
 
 # --- Env must be set before importing the app (engines read it at import time) ---
 PG_USER = os.environ.get("POSTGRES_USER", "waterthingy")
@@ -27,6 +29,7 @@ os.environ["DATABASE_URL"] = (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 INIT_SQL = [REPO_ROOT / "db" / "init" / "01_schema.sql", REPO_ROOT / "db" / "init" / "02_seed.sql"]
+ALEMBIC = Config(REPO_ROOT / "backend" / "alembic.ini")
 
 
 def _admin_dsn(dbname: str) -> str:
@@ -35,7 +38,7 @@ def _admin_dsn(dbname: str) -> str:
 
 @pytest.fixture(scope="session", autouse=True)
 def _test_database():
-    """(Re)create the test DB and load schema + seed from the real init SQL."""
+    """(Re)create the test DB the way a new install does: init SQL, then migrations."""
     # Connect to the existing dev DB just to issue CREATE/DROP DATABASE.
     with psycopg.connect(_admin_dsn(os.environ.get("POSTGRES_DB", "waterthingy")), autocommit=True) as conn:
         conn.execute(f'DROP DATABASE IF EXISTS "{TEST_DB}" WITH (FORCE)')
@@ -44,6 +47,7 @@ def _test_database():
     with psycopg.connect(_admin_dsn(TEST_DB), autocommit=True) as conn:
         for sql_file in INIT_SQL:
             conn.execute(sql_file.read_text())
+    command.upgrade(ALEMBIC, "head")
 
     yield
 

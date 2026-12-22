@@ -11,6 +11,8 @@ COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
 COPY app ./app
+COPY alembic.ini ./
+COPY migrations ./migrations
 
 RUN uv sync --frozen --no-dev
 
@@ -19,4 +21,5 @@ USER app
 
 EXPOSE 8000
 
-CMD [".venv/bin/uvicorn", "app.app:app", "--host", "0.0.0.0", "--port", "8000"]
+# Bring the database up to date first; the app does not start if that fails.
+CMD ["sh", "-c", ".venv/bin/alembic upgrade head && exec .venv/bin/uvicorn app.app:app --host 0.0.0.0 --port 8000"]

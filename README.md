@@ -46,7 +46,7 @@ so auth can use an httpOnly cookie with no CORS).
 
 - **Backend** — FastAPI · SQLAlchemy 2.0 · `fastapi-users` · Python 3.13 · [uv](https://docs.astral.sh/uv/)
 - **Frontend** — Vue 3 · Vite · Tailwind v4 · vue-router · Pinia · vue-i18n
-- **Database** — PostgreSQL (raw SQL schema + seed; no migrations yet)
+- **Database** — PostgreSQL (raw SQL schema + seed, hand-written Alembic migrations)
 
 Full rationale and the hardware/firmware plan live in [`docs/technology-stack.md`](docs/technology-stack.md).
 
@@ -78,8 +78,28 @@ docker compose up -d --build
 Default dev login: **`admin@waterthingy.dev` / `changeme`** (change before any real deployment).
 
 Stop with `docker compose down`. The schema + seed in `db/init/*.sql` load **only on first init
-of an empty volume** — to re-apply after editing them, reset with `docker compose down -v`
-(this **destroys all data**).
+of an empty volume**. `docker compose down -v` resets to them (this **destroys all data**).
+
+### Database migrations
+`db/init/01_schema.sql` is version `0001` and no longer changes. Every later schema change is a
+hand-written file in `backend/migrations/versions/`, and the backend applies new ones when it starts.
+```bash
+cd backend && uv run alembic revision --rev-id 0003 -m "what changes"   # then fill in upgrade()
+```
+Do not use `--autogenerate`: several tables have no models, so it would drop them.
+
+**Back up** before updating:
+```bash
+docker compose exec -T db pg_dump -U waterthingy -Fc waterthingy > ~/waterthingy-$(date +%F).dump
+```
+
+**A database from before migrations** has to be marked once, after a backup. Until then the new
+backend refuses to start and changes nothing.
+```bash
+docker compose build backend
+docker compose run --rm backend .venv/bin/alembic stamp 0001
+docker compose up -d
+```
 
 ### Local development (optional)
 ```bash
@@ -127,9 +147,8 @@ Full notes (plurals, enum fallbacks, what's intentionally not translated) are in
 1. Fork, branch off `main`, and keep the diff focused.
 2. Match the surrounding style. Key conventions:
    - Backend deps via **uv**; frontend via **npm**.
-   - The DB schema is **raw SQL** in `db/init/` (no Alembic) — only ~half the tables have ORM
-     models, so schema changes are manual. Editing the schema needs `docker compose down -v`
-     to re-apply.
+   - Schema changes are hand-written Alembic migrations (see "Database migrations"), never edits
+     to `db/init/01_schema.sql` and never `--autogenerate`: only ~half the tables have ORM models.
    - Run `uv run pytest -q` and `npm test` before opening a PR; add tests for new behavior.
 3. If you touch auth or add a public endpoint, check/update
    [`docs/security-backlog.md`](docs/security-backlog.md).

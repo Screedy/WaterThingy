@@ -2,9 +2,9 @@
 
 This document defines the first-version database model for the WaterThingy
 autonomous watering system and plant tracker. It matches the schema created by
-`db/init/01_schema.sql`.
+`db/init/01_schema.sql` plus the migrations in `backend/migrations/versions/`.
 
-**Stack:** PostgreSQL 18 · FastAPI · SQLAlchemy 2.0 · raw SQL schema (Alembic planned) ·
+**Stack:** PostgreSQL 18 · FastAPI · SQLAlchemy 2.0 · raw SQL base schema + Alembic migrations ·
 Pydantic (validation/serialisation).
 
 ## Design goals
@@ -99,11 +99,9 @@ PlantInstance 1 ── * Observation          (deferred)
   postgres container at `/docker-entrypoint-initdb.d`. **They run once**, only
   on the first init of an empty `pgdata` volume. To re-bootstrap during early
   development: `docker compose down -v` (this destroys the volume), then `up`.
-- **Alembic is not set up yet.** Until it is, a change to the init SQL reaches an
-  existing database only by hand.
-- Once it is set up, **stop editing the init SQL** and use **Alembic** for all schema changes. The clean split: the init scripts
-  bootstrap a fresh dev/CI database; Alembic carries any database forward from
-  there.
+- `01_schema.sql` is frozen as Alembic version `0001`. **Do not edit it**; use a
+  migration for all schema changes. The init scripts bootstrap a fresh database,
+  and Alembic carries any database forward from there when the backend starts.
 - The **deferred models** below are intended to arrive as Alembic migrations
   when their phase is reached, not by editing `01_schema.sql`.
 
