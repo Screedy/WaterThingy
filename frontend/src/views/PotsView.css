@@ -256,3 +256,15 @@
   .cf-types, .cf-two { grid-template-columns: 1fr; }
   .cf-dims { grid-template-columns: 1fr 1fr; }
 }
+/* phone: the name gets the full width, the chips go below it */
+@media (max-width: 560px) {
+  .pt-colhead, .pt-spacer { display: none; }
+  .pt-toolbar .wt-search { flex: 1 1 140px; min-width: 0; }
+  .pt-row { grid-template-columns: 36px minmax(0, 1fr) 22px; row-gap: 10px; }
+  .pt-row-p { grid-area: 2 / 2 / 3 / -1; justify-self: start; }
+  .pt-chev { grid-area: 1 / 3; }
+  .pt-pl { flex-wrap: wrap; }
+  .pt-pl .wt-chip, .pt-pl .wt-cond { min-width: 0; width: auto; }
+  .pt-pl .pt-spacer { flex-basis: 100%; }
+  .pt-foot { flex-wrap: wrap; }
+}

@@ -1,6 +1,7 @@
 /* Tokens + primitives (.wt-modal-overlay, .wt-modal-x, .wt-input, .wt-btn) are global — see assets/ui.css. */
 .set-modal {
-  display: grid; grid-template-columns: 248px 1fr;
+  display: grid; grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); /* lets .set-body scroll when the window is short */
   width: min(900px, 100%); max-height: 88vh; overflow: hidden;
   background: var(--surface); border: 1px solid var(--border);
   border-radius: var(--r-lg); box-shadow: var(--shadow-lg);
@@ -40,7 +41,7 @@
 .wt-settings-signout:hover { background: var(--danger-soft); }
 
 /* ---- Right pane ---- */
-.set-main { display: flex; flex-direction: column; min-width: 0; }
+.set-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .set-head {
   display: flex; align-items: center; gap: 12px;
   padding: 18px 24px; border-bottom: 1px solid var(--border);
@@ -48,7 +49,7 @@
 .set-head-title { font-size: 14px; font-weight: 700; color: var(--text-2); }
 .set-head .wt-modal-x { margin-left: auto; }
 
-.set-body { padding: 24px; overflow: auto; }
+.set-body { flex: 1; min-height: 0; padding: 24px; overflow: auto; }
 .wt-grid { display: grid; gap: 18px; }
 .set-field { display: flex; flex-direction: column; gap: 7px; }
 .set-label { font-size: 10.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--text-3); }
@@ -58,14 +59,6 @@
 .set-placeholder {
   min-height: 200px; display: grid; place-items: center;
   font-size: 13px; font-weight: 600; color: var(--text-3);
-}
-
-@media (max-width: 640px) {
-  .set-modal { grid-template-columns: 1fr; max-height: 92vh; }
-  .set-side { flex-direction: row; flex-wrap: wrap; border-right: none; border-bottom: 1px solid var(--border); }
-  .set-brand { flex-basis: 100%; }
-  .set-nav { flex-direction: row; flex-wrap: wrap; }
-  .set-side-foot { margin: 0; padding: 0; }
 }
 
 /* ---- Profile pane ---- */
@@ -163,3 +156,21 @@
 .ua-roles { flex: 0 0 auto; }
 .ua-remove { flex: 0 0 auto; border: 1px solid var(--border); background: var(--surface); color: var(--text-3); border-radius: var(--r-sm); padding: 6px 12px; font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
 .ua-remove:hover { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+
+/* ---- Phone: the rail becomes a row of tabs that scrolls sideways ---- */
+@media (max-width: 720px) {
+  .set-modal { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .set-side { flex-direction: row; padding: 10px 12px; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--border); }
+  .set-brand { display: none; }
+  .set-nav { flex-direction: row; }
+  .set-side-foot { margin: 0; padding: 0; }
+  .wt-settings-navitem, .wt-settings-signout { width: auto; white-space: nowrap; }
+  .set-head { padding: 12px 16px; }
+  .set-body { padding: 16px; }
+  .pf-pw, .dz-card, .gd-add, .um-invite { flex-wrap: wrap; }
+  .pf-pw-info { flex-basis: 70%; }
+  .dz-info, .gd-add > .wt-input:first-child, .um-email { flex-basis: 100%; }
+  .gd-add .gd-add-role { flex: 1; }
+  .ua-row { flex-wrap: wrap; row-gap: 8px; }
+  .ua-id { flex-basis: 60%; }
+}

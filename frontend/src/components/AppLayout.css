@@ -29,9 +29,10 @@
   --r-pill: 999px;
 
   display: grid;
-  grid-template-columns: 248px 1fr;
-  min-height: 100vh;
-  background: var(--bg-grad);
+  grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100dvh; /* only .wt-content scrolls, so its rounded corner stays put */
+  background: var(--surface);
   color: var(--text);
   font-family: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
 }
@@ -77,14 +78,12 @@
   flex-direction: column;
   padding: 22px 16px;
   gap: 6px;
-  border-right: 1px solid var(--border);
-  background: var(--surface);
 }
 .wt-brand {
   display: flex;
   align-items: center;
   gap: 11px;
-  padding: 4px 8px 20px;
+  padding: 4px 0 20px 8px;
 }
 .wt-brand-mark {
   width: 38px;
@@ -103,6 +102,7 @@
   letter-spacing: -.4px;
   line-height: 1;
 }
+.wt-brand .wt-pop-anchor { min-width: 0; }
 
 /* garden switcher */
 .wt-gswitch {
@@ -120,10 +120,13 @@
   font-weight: 600;
   letter-spacing: .3px;
   text-transform: uppercase;
+  max-width: calc(100% + 14px);
   white-space: nowrap;
   color: var(--text-3);
   transition: background .15s, color .15s;
 }
+.wt-gswitch-name { overflow: hidden; text-overflow: ellipsis; }
+.wt-gswitch svg { flex: 0 0 auto; }
 .wt-gswitch:hover,
 .wt-gswitch.is-open {
   background: var(--surface-3);
@@ -285,27 +288,22 @@ button.wt-navitem {
   min-width: 0;
 }
 /* 3 columns: title (auto) | search (centered in the remaining space) | actions (auto).
-   Search sits in its own column so it can never grow into or shift the title/actions —
-   it's simply centered in whatever space is left between them. */
+   The search column may shrink to nothing, so it never covers the title; on narrow screens
+   it moves to its own row (see the media queries at the end). */
 .wt-top {
   display: grid;
-  grid-template-columns: auto 1fr auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   padding: 14px 28px;
-  border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  backdrop-filter: blur(8px);
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 2;
 }
 .wt-top-title-block { min-width: 0; }
+.wt-crumb, .wt-top-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wt-top-actions { display: flex; align-items: center; gap: 16px; justify-self: end; }
 .wt-crumb {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  max-width: 260px; /* a long garden name is cut off instead of squeezing the search */
   margin-bottom: 2px;
   font-size: 12px;
   font-weight: 600;
@@ -316,7 +314,7 @@ button.wt-navitem {
   font-weight: 800;
   letter-spacing: -.5px;
 }
-/* Fixed size, centered in .wt-top's middle grid column — no grow-on-focus, so it never
+/* Up to 340px, centered in .wt-top's middle grid column — no grow-on-focus, so it never
    shifts or shadows anything else in the header. */
 .wt-search-wrap { justify-self: center; position: relative; width: 340px; max-width: 100%; }
 .wt-topsearch {
@@ -589,21 +587,50 @@ button.wt-navitem {
   flex: 1;
   padding: 24px 28px;
   overflow: auto;
+  background: var(--bg-grad);
+  border-top-left-radius: 28px;
 }
+.wt-app.is-dark .wt-content { background: var(--bg); } /* the dark gradient's glow is too close to the top bar's color */
 
 .wt-nogarden { max-width: 420px; margin: 12vh auto 0; text-align: center; color: var(--text-2); }
 .wt-nogarden-title { font-size: 20px; font-weight: 800; color: var(--text); }
 .wt-nogarden p { margin: 8px 0 18px; }
 .wt-nogarden .wt-btn { margin: 0 auto; }
 
+@media (max-width: 980px) {
+  .wt-top { grid-template-columns: minmax(0, 1fr) auto; row-gap: 12px; }
+  .wt-search-wrap { order: 1; grid-column: 1 / -1; width: 100%; }
+  .wt-weather-cond { display: none; }
+}
+
+/* Phone: the header holds the garden switcher and the actions, the navigation sits at the bottom.
+   display: contents turns the parts of .wt-side and .wt-main into cells of the .wt-app grid. */
 @media (max-width: 720px) {
   .wt-app {
-    grid-template-columns: 72px 1fr;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 1fr); /* 4 pages + settings */
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
-  .wt-brand-name,
-  .wt-gswitch,
-  .wt-navlabel,
-  .wt-navitem .label {
-    display: none;
+  .wt-side, .wt-main { display: contents; }
+  .wt-navlabel, .wt-top-title-block { display: none; }
+
+  .wt-top { grid-area: 1 / 1 / 2 / -1; grid-template-columns: minmax(0, 1fr); padding: 14px 16px; gap: 12px; }
+  .wt-brand {
+    grid-area: 1 / 1 / 2 / -1; z-index: 3; align-self: start; justify-self: start;
+    margin: 14px 0 0 16px; padding: 0; max-width: calc(100% - 185px); /* leaves room for the actions */
   }
+  .wt-top-actions { gap: 8px; }
+  .wt-weather { padding: 7px 10px; }
+  .wt-weather svg, .wt-weather-dot { display: none; }
+  /* Menus open from the right screen edge, not from their button, so they fit. */
+  .wt-top-actions .wt-pop-anchor { position: static; }
+  .wt-top-actions .wt-pop-anchor > :not(button) { top: 62px; right: 16px; max-width: calc(100vw - 32px); }
+
+  .wt-content { grid-area: 2 / 1 / 3 / -1; padding: 16px; border-radius: 24px 24px 0 0; }
+
+  .wt-nav, .wt-side-foot { grid-row: 3; margin: 0; padding: 6px 0; border-top: 1px solid var(--border); }
+  .wt-nav { flex-direction: row; gap: 0; }
+  .wt-navitem { flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px; padding: 6px 2px; font-size: 10.5px; }
+  .wt-navitem .label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .wt-navitem.is-active { background: none; }
+  .wt-navitem.is-active::before { display: none; }
 }

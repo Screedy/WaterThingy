@@ -79,3 +79,11 @@
   .sx-facts { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 560px) { .sx-summary { display: none; } }
+/* phone: the name gets the full width, the chips go below it */
+@media (max-width: 560px) {
+  .sx-colhead, .sx-spacer { display: none; }
+  .sx-toolbar .wt-search { flex: 1 1 140px; min-width: 0; }
+  .sx-row { grid-template-columns: 36px minmax(0, 1fr) 22px; row-gap: 10px; }
+  .sx-cat-col { grid-area: 2 / 2 / 3 / -1; justify-self: start; }
+  .sx-chev { grid-area: 1 / 3; }
+}

@@ -16,6 +16,9 @@ export function tEnum(group, value) {
   return g().te(key) ? g().t(key) : pretty(value)
 }
 
+// Pot material. Stored as free text (older rows vary in case and separator), so look the name up loosely.
+export const materialName = (m) => (m ? tEnum('material', m.toLowerCase().replace(/ /g, '_')) : '')
+
 // Avatar initials: single-word name -> first letter ("Admin" -> "A");
 // multi-word -> first + last word initials ("John Doe" -> "JD").
 export function initials(name) {

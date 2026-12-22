@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
-import { tEnum, fmtDay, fmtHarvest, today } from '@/lib/format'
+import { tEnum, materialName, fmtDay, fmtHarvest, today } from '@/lib/format'
 import { apiMessage } from '@/lib/errors'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HealthBadge from '@/components/HealthBadge.vue'
@@ -121,8 +121,6 @@ const TYPE_CARDS = [
 ]
 const ROUND_TYPES = new Set(['pot', 'indoor_pot', 'hydroponic_container'])
 const MATERIALS = ['Terracotta', 'Glazed ceramic', 'Ceramic', 'Plastic', 'Recycled plastic', 'Fabric', 'Wood']
-// Stored as free text (older rows vary in case and separator), so look the name up loosely.
-const materialName = (m) => (m ? tEnum('material', m.toLowerCase().replace(/ /g, '_')) : '')
 
 const showForm = ref(false)
 const form = ref(null)

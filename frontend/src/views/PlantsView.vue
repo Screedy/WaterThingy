@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { api } from '@/lib/api'
 import { toast } from '@/lib/toast'
-import { tEnum, pretty, fmtDay, fmtHarvest, today } from '@/lib/format'
+import { tEnum, materialName, pretty, fmtDay, fmtHarvest, today } from '@/lib/format'
 import { apiMessage } from '@/lib/errors'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import HealthBadge from '@/components/HealthBadge.vue'
@@ -243,7 +243,7 @@ function addCareCells(cp) {
 }
 
 function containerMeta(c) {
-  return [pretty(c.material), c.volume_liters != null ? `${c.volume_liters} L` : null].filter(Boolean).join(' · ')
+  return [materialName(c.material), c.volume_liters != null ? `${c.volume_liters} L` : null].filter(Boolean).join(' · ')
 }
 
 async function createPlant() {
@@ -286,7 +286,7 @@ async function openPlant(id) {
 function gotoSpecies(id) {
   showPlant.value = false
   if (selectedId.value !== id) select(id)
-  window.scrollTo?.({ top: 0, behavior: 'smooth' })
+  document.querySelector('.wt-content')?.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function gotoContainer(id) {
@@ -317,8 +317,8 @@ async function saveSpeciesNotes(v) {
 function potMeta(c) {
   const dims = [c.length_cm, c.width_cm, c.height_cm].filter((x) => x != null)
   return [
-    c.container_type ? pretty(c.container_type) : null,
-    pretty(c.material),
+    c.container_type ? tEnum('containerType', c.container_type) : null,
+    materialName(c.material),
     dims.length ? `${dims.join(' × ')} cm` : null,
     c.volume_liters != null ? `${c.volume_liters} L` : null,
   ].filter(Boolean).join(' · ')

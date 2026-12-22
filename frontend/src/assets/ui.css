@@ -36,13 +36,13 @@
 
 /* modal overlay + shared chrome */
 .wt-modal-overlay {
-  position: fixed; inset: 0; z-index: 90; padding: 24px;
+  position: fixed; inset: 0; z-index: 90; padding: 6vh 24px 0;
   background: color-mix(in srgb, #0a110c 45%, transparent);
   backdrop-filter: blur(3px);
-  display: grid; place-items: center;
+  display: grid; place-items: start center; /* pinned at the top, so a dialog only grows downwards */
   animation: wt-fade .18s ease;
 }
-.wt-modal-overlay.is-confirm { z-index: 95; } /* stack a confirm above a regular modal */
+.wt-modal-overlay.is-confirm { z-index: 95; padding: 24px; place-items: center; } /* stack a confirm above a regular modal */
 
 .imp-head { display: flex; align-items: flex-start; gap: 13px; padding: 18px 20px; border-bottom: 1px solid var(--border); }
 .imp-head-ico {
@@ -140,6 +140,7 @@
 
 /* filter tabs (pill segmented with counts) */
 .wt-tabs, .pt-tabs { display: inline-flex; gap: 4px; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-pill); flex-wrap: wrap; }
+@media (max-width: 560px) { .wt-tabs, .pt-tabs { border-radius: var(--r-lg); } } /* they wrap to two rows here */
 .wt-tab, .pt-tab {
   border: none; background: none; font-family: inherit; cursor: pointer;
   display: inline-flex; align-items: center; gap: 7px;

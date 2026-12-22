@@ -202,7 +202,7 @@ async function logout() {
         <div class="wt-pop-anchor">
           <div class="wt-brand-name">WaterThing</div>
           <button type="button" class="wt-gswitch" :class="{ 'is-open': menu === 'garden' }" @click="toggleMenu('garden')">
-            {{ garden }}
+            <span class="wt-gswitch-name">{{ garden }}</span>
             <svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
               <path d="M6 9l6 6 6-6" />
             </svg>
@@ -297,7 +297,7 @@ async function logout() {
           <button type="button" class="wt-weather" :class="{ 'is-open': menu === 'weather' }" @click="toggleMenu('weather')">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v1.5M5.6 5.6l1 1M3 12h1.5M5.6 18.4l1-1M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" /></svg>
             <b>{{ Math.round(weather.current.temperature_2m) }}°C</b>
-            <span>· {{ t('weather.cond.' + weatherCond) }}</span>
+            <span class="wt-weather-cond">· {{ t('weather.cond.' + weatherCond) }}</span>
             <span class="wt-weather-dot"></span>
           </button>
           <WeatherPanel v-if="menu === 'weather'" :weather="weather" :garden-name="garden" :refreshing="weatherBusy"
